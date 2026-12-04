@@ -46,7 +46,7 @@ npm start
 | Problem | Do this |
 |---|---|
 | Judges' SMS don't arrive | Keep talking. Scroll to **Try it** → **Play the 60-second story** (same flow on screen). |
-| Gateway pill says *SMS phone NOT reachable* | Replug the USB cable, run `npm run phone` again, check the app is open. |
+| Status line says *Gateway: phone not reachable* | Replug the USB cable, run `npm run phone` again, check the app is open. |
 | Server window closed | `npm start` again; all data is saved. |
 | A reply is slow | Normal for real SMS: say "real SMS over a real network." The queue sends one every ~1.2 s. |
 
