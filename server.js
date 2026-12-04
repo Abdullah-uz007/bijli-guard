@@ -15,7 +15,7 @@ const ROOT = __dirname;
 
 // Config: gateway.local.json (gitignored) for the laptop, environment variables for a hosted deployment.
 // mode: "sim" (simulator only) | "android" (phone over USB, no internet) | "cloud" (phone via SMS Gateway cloud relay)
-let cfg = { mode: 'sim', url: 'http://127.0.0.1:8080', publicNumber: '' };
+let cfg = { mode: 'sim', url: 'http://127.0.0.1:18080', publicNumber: '' };
 try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(path.join(ROOT, 'gateway.local.json'), 'utf8')) }; } catch {}
 const env = process.env;
 if (env.GATEWAY) cfg.mode = env.GATEWAY;
@@ -103,8 +103,30 @@ function dispatch(outbound) {
   }
 }
 
+// Loop guard: never answer our own replies (a gateway that texts itself would loop forever, paying per SMS),
+// never answer operator/alphanumeric senders, and cap replies per real number.
+const OWN_REPLY = /^(Bijli Guard|KHATRA!|SHAK:|Shukriya|Afsos:|Hisaab:|Bill \d+ units|Yeh reading|Number samajh)/i;
+const REPLY_CAP = 6; // per number per 10 minutes
+const recentReplies = new Map();
+function allowReply(phone, text) {
+  if (OWN_REPLY.test(String(text).trim())) return 'own reply';
+  if (/^SIM-/.test(phone)) return '';
+  if (!/^\+\d{10,15}$/.test(phone)) return 'not a phone number';
+  const now = Date.now();
+  const recent = (recentReplies.get(phone) || []).filter((t) => now - t < 600000);
+  if (recent.length >= REPLY_CAP) return 'reply cap reached';
+  recent.push(now);
+  recentReplies.set(phone, recent);
+  return '';
+}
+
 function incoming(from, text, via) {
   const phone = normalizePhone(from);
+  const blocked = allowReply(phone, text);
+  if (blocked) {
+    console.log(`ignored SMS from ${maskPhone(phone)} (${blocked})`);
+    return;
+  }
   store.addLog({ dir: 'in', phone, text: String(text).slice(0, 480), at: clock.now(), via });
   dispatch(E.handleSms(store.state, tariff, { from: phone, text, at: clock.now() }));
   changed();

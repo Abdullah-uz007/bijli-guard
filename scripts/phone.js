@@ -12,8 +12,10 @@ if (!fs.existsSync(cfgFile)) {
   process.exit(1);
 }
 const cfg = JSON.parse(fs.readFileSync(cfgFile, 'utf8'));
-const url = cfg.url || 'http://127.0.0.1:8080';
-const devicePort = new URL(url).port || '8080';
+// Laptop side of the tunnel (cfg.url's port, default 18080: 8080 is often reserved on Windows) → the app's port 8080.
+const url = cfg.url || 'http://127.0.0.1:18080';
+const localPort = new URL(url).port || '18080';
+const devicePort = String(cfg.devicePort || 8080);
 const auth = 'Basic ' + Buffer.from(`${cfg.user}:${cfg.pass}`).toString('base64');
 
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8' }).trim();
@@ -23,9 +25,9 @@ async function main() {
   if (!devices.length) throw new Error('No phone found. Plug in the USB cable, enable USB debugging and tap "Allow" on the phone.');
   console.log('Phone:', devices[0].split('\t')[0]);
 
-  adb('forward', `tcp:${devicePort}`, `tcp:${devicePort}`); // laptop -> phone API
+  adb('forward', `tcp:${localPort}`, `tcp:${devicePort}`); // laptop -> phone API
   adb('reverse', `tcp:${SERVER_PORT}`, `tcp:${SERVER_PORT}`); // phone -> laptop webhook
-  console.log(`USB tunnels: laptop:${devicePort} -> phone API, phone:${SERVER_PORT} -> Bijli Guard server`);
+  console.log(`USB tunnels: laptop:${localPort} -> phone:${devicePort} (gateway API), phone:${SERVER_PORT} -> laptop (Bijli Guard)`);
 
   const health = await fetch(`${url}/health`, { headers: { authorization: auth } });
   console.log('Gateway health:', health.status, (await health.text()).slice(0, 200));

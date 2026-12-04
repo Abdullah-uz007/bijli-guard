@@ -92,7 +92,7 @@ SOFTCOM ’27 Hackathon · Theme 01: **Jugaad 2.0, innovation through constraint
 ## 7. Responsible development
 
 - **User data.** Phone numbers are masked before they leave the server; the state file and gateway credentials are gitignored. In the offline build nothing leaves the laptop.
-- **No misuse of the SMS gateway.** The simulator can only address `SIM-…` phones. Bulk reminders and resets need the admin key on a hosted deployment. The webhook needs a secret key.
+- **No misuse of the SMS gateway.** A loop guard never answers Bijli Guard’s own messages or operator senders and caps replies at 6 per number per 10 minutes, so a gateway texting itself can’t loop. The simulator can only address `SIM-…` phones. Bulk reminders and resets need the admin key on a hosted deployment. The webhook needs a secret key.
 - **Honest capability.** Demo homes are labelled as demo data and generated deterministically. Bill figures are energy charge only and say so. Over-billing flags are evidence for a complaint, not proof.
 - **AI usage.** None. The rules reward AI only where it serves a purpose, and this problem is arithmetic plus reach, so we kept it deterministic and auditable.
 
