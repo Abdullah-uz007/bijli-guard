@@ -6,11 +6,11 @@ The brief asks for: **problem, solution, impact, working demonstration.** Each p
 ## Before you record (10 minutes)
 
 - [ ] **Tools.** Laptop screen: Windows **Snipping Tool → Record** (Win + Shift + R), with the microphone on. Phone screen: Android's built-in **Screen recorder** (quick settings). Editing: **Clipchamp** (comes with Windows 11). Put the phone recording in a corner of the laptop recording.
-- [ ] **Clean slate.** Dashboard → 📱 SMS simulator → **Reset everything** → **Load 24 demo homes**. Close the drawer.
+- [ ] **Clean slate.** Website → **Live board** → **Reset** → **Load demo homes**.
 - [ ] **No interruptions.** Laptop: Focus / Do not disturb on, unrelated tabs closed. Phone: Do Not Disturb on, with messages from the gateway number allowed.
 - [ ] **Deck open full screen** (Present). Dashboard open in another window at http://localhost:3001.
 - [ ] **Phone ready.** Your own phone (the "family phone") with the gateway number saved as **Bijli Guard**. The gateway phone plugged in, app open, `npm run phone` and `npm start` running.
-- [ ] **No real SMS yet?** Record the demo with the simulator's **Judge's phone** instead and say so (line marked ⚠️). Never present the simulator as a real phone.
+- [ ] **No real SMS yet?** Record the demo with the **Try it** keypad phone (Judge's phone) instead and say so (line marked ⚠️). Never present the simulator as a real phone.
 
 ---
 
@@ -58,7 +58,7 @@ When the bill arrives, they text BILL and the units. If the bill is higher than 
 
 🎙️ "Now the real thing. First, I'm turning off the laptop's Wi-Fi. Everything you're about to see runs with **no internet**. The badge at the top confirms it."
 
-🎬 Point at **Internet: OFF — still working** and **SMS: Android phone (USB)**.
+🎬 Point at the status line: **Gateway: phone · USB** and **Internet: off · still working**.
 
 🎙️ "This is the coordinator dashboard, for an NGO, a union council or a PESCO office. Each dot is a home, placed by how many units it's projected to use this month. The red zone past two hundred is the cliff. These are demo homes, so you can see what a neighbourhood looks like."
 
@@ -66,7 +66,7 @@ When the bill arrives, they text BILL and the units. If the bill is higher than 
 
 🎙️ "This is an ordinary phone. I text JOIN TOPI… and here's the reply. It also shows up live on the dashboard. My number is masked on screen to protect privacy."
 
-🎬 Send **`START 4378 12`**, then **`METER 4521`**. Show the **KHATRA!** reply on the phone, then the new dot with the amber ring near the cliff.
+🎬 Send **`START 4378 12`**, then **`METER 4521`**. Show the **KHATRA!** reply on the phone, then your phone appearing on the cliff chart as a black square with its masked number.
 
 🎙️ "I send my last bill's reading, then today's meter reading. And here's the warning: *KHATRA, 143 units in 23 days, at this pace 187*. It shows the six-month penalty in rupees and a daily budget. On the dashboard my home just appeared, right at the edge of the cliff."
 
@@ -78,7 +78,7 @@ When the bill arrives, they text BILL and the units. If the bill is higher than 
 
 🎙️ "HISAAB shows my last six bills and whether I'm still protected."
 
-⚠️ *Only if real SMS isn't working:* "For this recording I'm using the built-in simulator, which sends messages through exactly the same pipeline as the real SMS gateway." Then use **Judge's phone** in the simulator drawer.
+⚠️ *Only if real SMS isn't working:* "For this recording I'm using the built-in simulator, which sends messages through exactly the same pipeline as the real SMS gateway." Then use the keypad phone in the **Try it** section.
 
 🎬 Open **https://bijli-guard.onrender.com** briefly, on the phone's browser or another window.
 

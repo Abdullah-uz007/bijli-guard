@@ -17,7 +17,7 @@ npm start
 ```
 
 - [ ] Text `JOIN TOPI` from your own phone. You should get the reply within a few seconds and see it in the Live SMS feed.
-- [ ] Dashboard: open **📱 SMS simulator** → **Reset everything** → **Load 24 demo homes**. Close the drawer.
+- [ ] Website, **Live board** section: **Reset**, then **Load demo homes**.
 - [ ] Browser on `http://localhost:3001`, full screen (**F11**). Too big for the projector? **Ctrl + −**.
 - [ ] If Android asks "allow this app to send many SMS?": **Always allow**.
 
@@ -35,9 +35,9 @@ npm start
 
 ## The demo (slide 5 → dashboard)
 
-1. **Turn the laptop Wi-Fi off now.** Switch to the dashboard. The badge says *Internet: OFF — still working*.
+1. **Turn the laptop Wi-Fi off now.** Switch to the dashboard. The status line at the top says *Internet: off · still working*.
 2. Judges text **`JOIN TOPI`** to the number. Replies arrive; their numbers appear in the households table (partly hidden).
-3. Judges text **`START 4378 12`**, then **`METER 4521`**. They get **KHATRA!** with the rupee amount. Their dot lands near the cliff, with an amber ring.
+3. Judges text **`START 4378 12`**, then **`METER 4521`**. They get **KHATRA!** with the rupee amount. Their phone appears on the cliff chart as a black square with its masked number.
 4. One judge texts **`BILL 230`**. They get **SHAK**; point at *Over-billing evidence*.
 5. Point at the KPI tiles: homes protected, rupees at stake, over-billing caught.
 
@@ -45,7 +45,7 @@ npm start
 
 | Problem | Do this |
 |---|---|
-| Judges' SMS don't arrive | Keep talking. Open the simulator → **▶ Play demo story** (60 s, same flow on screen). |
+| Judges' SMS don't arrive | Keep talking. Scroll to **Try it** → **Play the 60-second story** (same flow on screen). |
 | Gateway pill says *SMS phone NOT reachable* | Replug the USB cable, run `npm run phone` again, check the app is open. |
 | Server window closed | `npm start` again; all data is saved. |
 | A reply is slow | Normal for real SMS: say "real SMS over a real network." The queue sends one every ~1.2 s. |
