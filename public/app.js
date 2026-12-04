@@ -5,7 +5,7 @@ const PAPER = '#F3F2EE';
 let S = null;
 let simPhone = 'SIM-JUDGE';
 const seenLog = new Set();
-let tickerKey = '';
+let tickerKey = null; // null so the "waiting" line renders even when there are no messages yet
 
 // ---------- helpers ----------
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
