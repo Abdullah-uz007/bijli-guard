@@ -13,12 +13,27 @@ const { seedDemo } = require('./src/seed');
 const PORT = Number(process.env.PORT) || 3001;
 const ROOT = __dirname;
 
-// gateway.local.json (gitignored): { "mode": "android", "url": "http://127.0.0.1:8080", "user": "...", "pass": "...", "publicNumber": "0300 1234567" }
+// Config: gateway.local.json (gitignored) for the laptop, environment variables for a hosted deployment.
+// mode: "sim" (simulator only) | "android" (phone over USB, no internet) | "cloud" (phone via SMS Gateway cloud relay)
 let cfg = { mode: 'sim', url: 'http://127.0.0.1:8080', publicNumber: '' };
 try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(path.join(ROOT, 'gateway.local.json'), 'utf8')) }; } catch {}
-if (process.env.GATEWAY) cfg.mode = process.env.GATEWAY;
+const env = process.env;
+if (env.GATEWAY) cfg.mode = env.GATEWAY;
+if (env.GATEWAY_URL) cfg.url = env.GATEWAY_URL;
+if (env.GATEWAY_USER) cfg.user = env.GATEWAY_USER;
+if (env.GATEWAY_PASS) cfg.pass = env.GATEWAY_PASS;
+if (env.PUBLIC_NUMBER) cfg.publicNumber = env.PUBLIC_NUMBER;
+const WEBHOOK_KEY = env.WEBHOOK_KEY || cfg.webhookKey || ''; // required ?key= on the SMS webhook when set
+const ADMIN_KEY = env.ADMIN_KEY || ''; // required x-admin-key header on reset/seed/remind/clock when set
 
-const store = createStore(path.join(ROOT, 'data', 'state.json'));
+// Real numbers never leave the server unmasked; simulator ids stay readable.
+function maskPhone(p) {
+  if (/^SIM-/.test(p)) return p;
+  const d = String(p).replace(/\D/g, '');
+  return d.length >= 10 ? `0${d.slice(2, 5)} ***${d.slice(-4)}` : '***';
+}
+
+const store = createStore(env.STATE_FILE || path.join(ROOT, 'data', 'state.json'));
 const clock = createClock();
 const clients = new Set();
 let gatewayHealth = { mode: cfg.mode, ok: cfg.mode === 'sim' };
@@ -34,7 +49,7 @@ function snapshot() {
     const info = E.cycleInfo(tariff, h);
     const p = E.protectedInfo(tariff, h);
     return {
-      phone, area: h.area, info, isProtected: p.isProtected, monthsNeeded: p.monthsNeeded,
+      phone: maskPhone(phone), area: h.area, info, isProtected: p.isProtected, monthsNeeded: p.monthsNeeded,
       history: h.history.slice(-6).map((m) => ({ units: m.units, flagged: !!m.flagged, at: m.at })),
       penalty: info ? E.penaltyFor(tariff, info) : 0,
     };
@@ -56,8 +71,8 @@ function snapshot() {
     tariff,
     homes,
     areas: Object.values(areas).sort((a, b) => b.flags - a.flags || b.risk - a.risk),
-    flags: s.flags.slice(-50),
-    log: store.log.slice(-120),
+    flags: s.flags.slice(-50).map((f) => ({ ...f, phone: maskPhone(f.phone) })),
+    log: store.log.slice(-120).map((l) => ({ ...l, phone: maskPhone(l.phone) })),
     clock: { now: clock.now(), speed: clock.speed, realAt: Date.now() },
     gateway: gatewayHealth,
     publicNumber: cfg.publicNumber || '',
@@ -111,6 +126,10 @@ function send(res, code, data) {
   res.end(JSON.stringify(data));
 }
 
+// Wraps a route that changes shared data or sends SMS to real people.
+const admin = (handler) => (req, res) =>
+  ADMIN_KEY && req.headers['x-admin-key'] !== ADMIN_KEY ? send(res, 401, { error: 'admin key required' }) : handler(req, res);
+
 const routes = {
   'GET /api/state': (req, res) => send(res, 200, snapshot()),
   'GET /api/stream': (req, res) => {
@@ -121,6 +140,7 @@ const routes = {
   },
   // Webhook from SMS Gateway for Android: { event: "sms:received", payload: { message, phoneNumber, ... } }
   'POST /api/sms/incoming': async (req, res) => {
+    if (WEBHOOK_KEY && new URL(req.url, 'http://x').searchParams.get('key') !== WEBHOOK_KEY) return send(res, 403, { error: 'bad key' });
     const body = await readJson(req);
     const p = body.payload || body;
     const text = p.message ?? p.text ?? p.body;
@@ -131,34 +151,37 @@ const routes = {
   },
   'POST /api/sim/send': async (req, res) => {
     const { from, text } = await readJson(req);
-    if (!from || !text) return send(res, 400, { error: 'from and text required' });
-    incoming(from, text, 'sim');
+    if (!/^SIM-[A-Z0-9-]{1,30}$/i.test(String(from || '')) || !text) return send(res, 400, { error: 'simulator phones only (SIM-...) and text required' });
+    incoming(from, String(text).slice(0, 160), 'sim');
     send(res, 200, { ok: true });
   },
-  'POST /api/remind': (req, res) => {
+  'POST /api/remind': admin((req, res) => {
     dispatch(E.remindAll(store.state, tariff, clock.now()));
     changed();
     send(res, 200, { ok: true });
-  },
-  'POST /api/clock': async (req, res) => {
+  }),
+  'POST /api/clock': admin(async (req, res) => {
     const { speed, advanceDays } = await readJson(req);
     if (speed) clock.setSpeed(speed);
     if (advanceDays) clock.advance(advanceDays * 86400000);
     changed();
     send(res, 200, { ok: true, speed: clock.speed });
-  },
-  'POST /api/demo/seed': (req, res) => {
+  }),
+  'POST /api/demo/seed': admin((req, res) => {
     seedDemo(store.state, tariff, clock.now());
     changed();
     send(res, 200, { ok: true });
-  },
-  'POST /api/reset': (req, res) => {
+  }),
+  'POST /api/reset': admin((req, res) => {
     store.reset();
     clock.reset();
     changed();
     send(res, 200, { ok: true });
-  },
+  }),
 };
+
+// Hosted demo: start with the demo homes so a visitor sees a living dashboard.
+if (env.SEED_DEMO && !Object.keys(store.state.households).length) seedDemo(store.state, tariff, clock.now());
 
 function serveStatic(req, res) {
   const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);

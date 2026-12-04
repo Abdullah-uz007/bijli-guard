@@ -1,0 +1,27 @@
+# Render Blueprint: one free web service, no build step (zero dependencies).
+# Secrets (GATEWAY_USER, GATEWAY_PASS, WEBHOOK_KEY, ADMIN_KEY, PUBLIC_NUMBER) are entered in the Render dashboard.
+services:
+  - type: web
+    name: bijli-guard
+    runtime: node
+    plan: free
+    buildCommand: node --version
+    startCommand: node server.js
+    healthCheckPath: /api/state
+    envVars:
+      - key: GATEWAY
+        value: sim
+      - key: SEED_DEMO
+        value: "1"
+      - key: GATEWAY_URL
+        value: https://api.sms-gate.app/3rdparty/v1
+      - key: GATEWAY_USER
+        sync: false
+      - key: GATEWAY_PASS
+        sync: false
+      - key: WEBHOOK_KEY
+        sync: false
+      - key: ADMIN_KEY
+        sync: false
+      - key: PUBLIC_NUMBER
+        sync: false

@@ -77,6 +77,22 @@ text from virtual phones.
 
 The webhook goes to `http://127.0.0.1:3001` through `adb reverse`, because the app only allows plain HTTP to 127.0.0.1.
 
+### Deploy (hosted demo)
+
+`render.yaml` deploys a free Render web service (`node server.js`, demo homes pre-loaded). For real SMS on the hosted
+build, switch the app to its cloud mode, set `GATEWAY=cloud`, `GATEWAY_USER`, `GATEWAY_PASS`, `WEBHOOK_KEY`,
+`ADMIN_KEY` and `PUBLIC_NUMBER` in Render, then run `node scripts/webhook.js https://<your-deployment>`.
+On a hosted build, phone numbers are masked server-side, the simulator can only text `SIM-…` phones, and
+reset/seed/reminder actions need the admin key.
+
+Full details: [docs/TECHNICAL.md](docs/TECHNICAL.md).
+
+## Attribution
+
+SMS transport: **SMS Gateway for Android** by capcom6 (open source, github.com/capcom6/android-sms-gateway), used
+unmodified. Tariff figures: NEPRA 2026 residential tariff (via Pakistan Observer, The Express Tribune). Protected
+rule: K-Electric clarification (via ARY News).
+
 ## Project layout
 
 | Path | What it does |

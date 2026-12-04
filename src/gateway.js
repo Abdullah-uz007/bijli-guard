@@ -9,9 +9,12 @@ function createGateway(cfg, { onSim, onStatus }) {
   let busy = false;
   let lastOk = null;
   const auth = 'Basic ' + Buffer.from(`${cfg.user || ''}:${cfg.pass || ''}`).toString('base64');
+  const real = cfg.mode === 'android' || cfg.mode === 'cloud';
+  // Local server: POST /message. Cloud relay (https://api.sms-gate.app/3rdparty/v1): POST /messages.
+  const sendPath = cfg.sendPath || (cfg.mode === 'cloud' ? '/messages' : '/message');
 
   async function postAndroid(to, text) {
-    const res = await fetch(`${cfg.url}/message`, {
+    const res = await fetch(`${cfg.url}${sendPath}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: auth },
       body: JSON.stringify({ textMessage: { text }, phoneNumbers: [to] }),
@@ -49,7 +52,7 @@ function createGateway(cfg, { onSim, onStatus }) {
       if (isSim(to)) {
         onSim(to, text);
         onStatus(ref, 'sent');
-      } else if (cfg.mode !== 'android') {
+      } else if (!real) {
         onStatus(ref, 'skipped', 'simulator mode: real number not texted');
       } else {
         queue.push({ to, text, ref });
@@ -57,7 +60,8 @@ function createGateway(cfg, { onSim, onStatus }) {
       }
     },
     async health() {
-      if (cfg.mode !== 'android') return { mode: 'sim', ok: true };
+      if (!real) return { mode: 'sim', ok: true };
+      if (cfg.mode === 'cloud') return { mode: 'cloud', ok: lastOk !== false, queue: queue.length, lastOk };
       try {
         const res = await fetch(`${cfg.url}/health`, { headers: { authorization: auth }, signal: AbortSignal.timeout(3000) });
         return { mode: 'android', ok: res.ok, queue: queue.length, lastOk };

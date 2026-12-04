@@ -4,8 +4,20 @@ let S = null;
 let simPhone = 'SIM-JUDGE';
 const seenLog = new Set();
 
-const api = (path, body) =>
-  fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) }).then((r) => r.json());
+// On a hosted deployment, actions that change shared data need the admin key (asked once, kept in this browser).
+async function api(path, body) {
+  const headers = { 'content-type': 'application/json' };
+  const key = localStorage.getItem('bg_admin_key');
+  if (key) headers['x-admin-key'] = key;
+  const r = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body || {}) });
+  if (r.status === 401) {
+    const k = prompt('This action needs the admin key for this deployment:');
+    if (!k) return {};
+    localStorage.setItem('bg_admin_key', k);
+    return api(path, body);
+  }
+  return r.json();
+}
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rs = (n) => 'Rs ' + Math.round(n).toLocaleString('en-US');
 const isDemo = (p) => /^SIM-HOME-/.test(p);
@@ -40,8 +52,9 @@ function renderClock() {
 function renderPills() {
   const g = S.gateway || {};
   const pg = $('pillGateway');
-  if (g.mode === 'android') {
-    pg.textContent = g.ok ? 'SMS: Android phone connected' : 'SMS phone NOT reachable';
+  if (g.mode === 'android' || g.mode === 'cloud') {
+    const via = g.mode === 'cloud' ? 'phone via cloud relay' : 'Android phone (USB)';
+    pg.textContent = g.ok ? `SMS: ${via}` : 'SMS phone NOT reachable';
     pg.className = 'pill ' + (g.ok ? 'ok' : 'bad');
   } else {
     pg.textContent = 'SMS: simulator mode';
