@@ -1,0 +1,12 @@
+{
+  "name": "khabardar",
+  "version": "1.0.0",
+  "description": "Flood early warning over SMS for the Swat River - works with no internet",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "phone": "node scripts/phone.js"
+  }
+}
