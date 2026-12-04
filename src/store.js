@@ -3,10 +3,11 @@ const fs = require('fs');
 const path = require('path');
 const { createState } = require('./engine');
 
-function createStore(file, river) {
-  let data = { state: createState(river), log: [] };
+function createStore(file) {
+  let data = { state: createState(), log: [] };
   try {
     if (fs.existsSync(file)) data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!data.state || !data.state.households) data = { state: createState(), log: [] };
   } catch (err) {
     console.warn('state file unreadable, starting fresh:', err.message);
   }
@@ -30,11 +31,8 @@ function createStore(file, river) {
         fs.writeFileSync(file, JSON.stringify(data));
       }, 300);
     },
-    // Fresh event for a rehearsal; observers added at runtime are kept.
     reset() {
-      const observers = data.state.observers;
-      data = { state: createState(river), log: [] };
-      Object.assign(data.state.observers, observers);
+      data = { state: createState(), log: [] };
       logSeq = 0;
       store.save();
     },

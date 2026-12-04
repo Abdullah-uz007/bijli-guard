@@ -1,15 +1,16 @@
-// Khabardar server: HTTP API + SSE + static dashboard. No dependencies, no internet needed.
+// Bijli Guard server: HTTP API + SSE + static dashboard. No dependencies, no internet needed.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const river = require('./data/river.json');
+const tariff = require('./data/tariff.json');
 const E = require('./src/engine');
 const { createStore } = require('./src/store');
 const { createClock } = require('./src/clock');
 const { createGateway } = require('./src/gateway');
 const { normalizePhone } = require('./src/parser');
+const { seedDemo } = require('./src/seed');
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = Number(process.env.PORT) || 3001;
 const ROOT = __dirname;
 
 // gateway.local.json (gitignored): { "mode": "android", "url": "http://127.0.0.1:8080", "user": "...", "pass": "...", "publicNumber": "0300 1234567" }
@@ -17,7 +18,7 @@ let cfg = { mode: 'sim', url: 'http://127.0.0.1:8080', publicNumber: '' };
 try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(path.join(ROOT, 'gateway.local.json'), 'utf8')) }; } catch {}
 if (process.env.GATEWAY) cfg.mode = process.env.GATEWAY;
 
-const store = createStore(path.join(ROOT, 'data', 'state.json'), river);
+const store = createStore(path.join(ROOT, 'data', 'state.json'));
 const clock = createClock();
 const clients = new Set();
 let gatewayHealth = { mode: cfg.mode, ok: cfg.mode === 'sim' };
@@ -29,15 +30,35 @@ function emit(event, data) {
 
 function snapshot() {
   const s = store.state;
-  const now = clock.now();
+  const homes = Object.entries(s.households).map(([phone, h]) => {
+    const info = E.cycleInfo(tariff, h);
+    const p = E.protectedInfo(tariff, h);
+    return {
+      phone, area: h.area, info, isProtected: p.isProtected, monthsNeeded: p.monthsNeeded,
+      history: h.history.slice(-6).map((m) => ({ units: m.units, flagged: !!m.flagged, at: m.at })),
+      penalty: info ? E.penaltyFor(tariff, info) : 0,
+    };
+  });
+  const areas = {};
+  for (const h of homes) {
+    const a = (areas[h.area] ||= { area: h.area, homes: 0, risk: 0, crossed: 0, flags: 0, excessUnits: 0, rs: 0 });
+    a.homes++;
+    if (h.info && h.info.status === 'risk') a.risk++;
+    if (h.info && h.info.status === 'crossed') a.crossed++;
+  }
+  for (const f of s.flags) {
+    const a = (areas[f.area] ||= { area: f.area, homes: 0, risk: 0, crossed: 0, flags: 0, excessUnits: 0, rs: 0 });
+    a.flags++;
+    a.excessUnits += f.excess;
+    a.rs += f.rs;
+  }
   return {
-    river: { name: river.river, places: river.places },
-    state: s,
-    levels: E.latestLevels(s),
-    etas: E.computeEtas(s, river, now),
-    speed: E.speedInfo(s, river),
+    tariff,
+    homes,
+    areas: Object.values(areas).sort((a, b) => b.flags - a.flags || b.risk - a.risk),
+    flags: s.flags.slice(-50),
     log: store.log.slice(-120),
-    clock: { now, speed: clock.speed, realAt: Date.now() },
+    clock: { now: clock.now(), speed: clock.speed, realAt: Date.now() },
     gateway: gatewayHealth,
     publicNumber: cfg.publicNumber || '',
   };
@@ -70,7 +91,7 @@ function dispatch(outbound) {
 function incoming(from, text, via) {
   const phone = normalizePhone(from);
   store.addLog({ dir: 'in', phone, text: String(text).slice(0, 480), at: clock.now(), via });
-  dispatch(E.handleSms(store.state, river, { from: phone, text, at: clock.now() }));
+  dispatch(E.handleSms(store.state, tariff, { from: phone, text, at: clock.now() }));
   changed();
 }
 
@@ -114,37 +135,26 @@ const routes = {
     incoming(from, text, 'sim');
     send(res, 200, { ok: true });
   },
-  'POST /api/alert/send': (req, res) => {
-    dispatch(E.sendAlert(store.state, river, clock.now()));
-    changed();
-    send(res, 200, { ok: true });
-  },
-  'POST /api/alert/clear': (req, res) => {
-    dispatch(E.allClear(store.state, river, clock.now()));
-    changed();
-    send(res, 200, { ok: true });
-  },
-  'POST /api/madad/resolve': async (req, res) => {
-    const { id } = await readJson(req);
-    send(res, 200, { ok: E.resolveMadad(store.state, id) });
-    changed();
-  },
-  'POST /api/observers': async (req, res) => {
-    const { phone, place, name } = await readJson(req);
-    if (!phone || !E.placeById(river, place)) return send(res, 400, { error: 'phone and valid place required' });
-    E.addObserver(store.state, phone, place, name);
+  'POST /api/remind': (req, res) => {
+    dispatch(E.remindAll(store.state, tariff, clock.now()));
     changed();
     send(res, 200, { ok: true });
   },
   'POST /api/clock': async (req, res) => {
-    const { speed } = await readJson(req);
-    clock.setSpeed(speed);
+    const { speed, advanceDays } = await readJson(req);
+    if (speed) clock.setSpeed(speed);
+    if (advanceDays) clock.advance(advanceDays * 86400000);
     changed();
     send(res, 200, { ok: true, speed: clock.speed });
   },
+  'POST /api/demo/seed': (req, res) => {
+    seedDemo(store.state, tariff, clock.now());
+    changed();
+    send(res, 200, { ok: true });
+  },
   'POST /api/reset': (req, res) => {
     store.reset();
-    clock.setSpeed(clock.speed);
+    clock.reset();
     changed();
     send(res, 200, { ok: true });
   },
@@ -175,5 +185,5 @@ setInterval(async () => {
 setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 20000);
 
 server.listen(PORT, () => {
-  console.log(`Khabardar running: http://localhost:${PORT}  (gateway: ${cfg.mode})`);
+  console.log(`Bijli Guard running: http://localhost:${PORT}  (gateway: ${cfg.mode})`);
 });
