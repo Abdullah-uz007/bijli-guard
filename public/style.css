@@ -100,6 +100,7 @@ tr.real td { background: #ffb70312; } tr.real td:first-child { color: var(--ambe
   .grid { grid-template-columns: 1fr; grid-template-rows: none; padding-bottom: 60px; }
   #cliff { height: 260px; flex: none; }
   .list, .feed, .tablewrap { max-height: 380px; }
+  .tablewrap { overflow-x: auto; }
   .simbody { grid-template-columns: 1fr; height: 72vh; overflow-y: auto; }
   .simchat { min-height: 300px; }
 }
