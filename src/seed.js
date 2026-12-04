@@ -36,12 +36,13 @@ function seedDemo(state, tariff, now, count = 24) {
       state.flags.push({ id, phone, area, billed, own, excess: billed - own, rs, at: m.at });
     }
     // Current cycle: 8-26 days in; 60% safe, 25% at risk, 15% already crossed.
-    const days = between(8, 26);
-    const startReading = between(1200, 9800);
     const roll = rand();
-    const projected = roll < 0.6 ? between(95, 175) : roll < 0.85 ? between(184, 245) : between(232, 280);
+    const crossed = roll >= 0.85;
+    const days = crossed ? between(24, 29) : between(8, 26);
+    const startReading = between(1200, 9800);
+    const projected = roll < 0.6 ? between(95, 175) : !crossed ? between(184, 245) : between(232, 262);
     let used = Math.round((projected * days) / tariff.cycleDays);
-    if (roll >= 0.85) used = Math.max(used, between(201, 215));
+    if (crossed) used = Math.max(used, between(201, 215));
     const startAt = now - days * DAY;
     state.households[phone] = {
       area, joinedAt: startAt - 150 * DAY, history,

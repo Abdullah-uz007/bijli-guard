@@ -1,3 +1,83 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Khabardar</title></head>
-<body><p>Dashboard coming next.</p></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bijli Guard — the 200-unit cliff</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">⚡</span>
+    <div>
+      <h1>BIJLI GUARD</h1>
+      <p>Warns families by SMS before unit 201 costs them 6 months of higher bills</p>
+    </div>
+  </div>
+  <div class="pills">
+    <span id="pillGateway" class="pill">Gateway…</span>
+    <span id="pillNet" class="pill">Internet…</span>
+    <span class="pill"><span id="clock">—</span><button id="dayBtn" class="mini" title="Jump the demo clock one day ahead">+1 day</button></span>
+  </div>
+</header>
+
+<div class="banner" id="banner">Text <b>JOIN TOPI</b> to <b id="bannerNumber">the Bijli Guard number</b> · works on any phone, no internet</div>
+
+<section class="kpis">
+  <div class="kpi good"><b id="kProtected">0</b><span>homes still protected</span></div>
+  <div class="kpi warn"><b id="kRisk">0</b><span>heading over 200 this month</span><em id="kRiskRs"></em></div>
+  <div class="kpi bad"><b id="kCrossed">0</b><span>already crossed 200</span></div>
+  <div class="kpi flag"><b id="kFlags">0</b><span>over-billing cases caught</span><em id="kFlagsRs"></em></div>
+</section>
+
+<main class="grid">
+  <section class="panel cliffpanel">
+    <h2>The 200-unit cliff <small>each dot = one home, by units projected this month</small></h2>
+    <svg id="cliff" viewBox="0 0 820 224" preserveAspectRatio="xMidYMid meet"></svg>
+    <p class="explain" id="explain"></p>
+  </section>
+
+  <section class="panel evidence">
+    <h2>Over-billing evidence <small>for PESCO / NEPRA complaints</small></h2>
+    <ul id="areas" class="list"></ul>
+  </section>
+
+  <section class="panel homespanel">
+    <h2>Households <small id="homesCount"></small></h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Phone</th><th>Area</th><th>Units</th><th>Projected</th><th>Daily budget</th><th>Status</th><th>Protected</th><th>Last 6 bills</th></tr></thead>
+        <tbody id="homes"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel feedpanel">
+    <h2>Live SMS <small id="feedCount"></small></h2>
+    <ul id="feed" class="feed"></ul>
+  </section>
+</main>
+
+<aside id="sim" class="sim">
+  <button id="simToggle" class="simtoggle">📱 SMS simulator ▲</button>
+  <div class="simbody">
+    <div class="simphones" id="simPhones"></div>
+    <div class="simchat">
+      <div class="simtitle" id="simTitle"></div>
+      <ul id="simInbox"></ul>
+      <div class="chips" id="simChips"></div>
+      <form id="simForm"><input id="simText" autocomplete="off" placeholder="Type an SMS, e.g. METER 4521"><button>Send</button></form>
+    </div>
+    <div class="simtools">
+      <button id="btnPlay" class="primary">▶ Play demo story</button>
+      <button id="btnSeed">Load 24 demo homes</button>
+      <button id="btnRemind">Send weekly reminder SMS</button>
+      <button id="btnReset" class="ghost">Reset everything</button>
+    </div>
+  </div>
+</aside>
+
+<script src="app.js"></script>
+</body>
+</html>
