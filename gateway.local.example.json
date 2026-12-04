@@ -1,0 +1,7 @@
+{
+  "mode": "android",
+  "url": "http://127.0.0.1:8080",
+  "user": "sms",
+  "pass": "PASTE-THE-PASSWORD-SHOWN-IN-THE-APP",
+  "publicNumber": "0300 1234567"
+}
