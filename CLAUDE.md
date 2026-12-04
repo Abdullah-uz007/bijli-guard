@@ -9,7 +9,7 @@ earlier Khabardar spec; flood idea dropped at 01:20 as "too common").
 - Front-end: vanilla HTML/CSS/JS in `public/`, no CDNs.
 - SMS: Roman Urdu, GSM-7 safe, ≤ 160 chars (tested in `test/messages.test.js`).
 - Tariff numbers live only in `data/tariff.json` (NEPRA 2026, energy charge only).
-- Port **3001** (3000 is taken by the user's VPN service). Preview config name: `bijli-guard`.
+- Port **3001** (3000 is often taken on the dev laptop). Preview config name: `bijli-guard`.
 - SMS gateway: "SMS Gateway for Android" (capcom6) local server over USB — `npm run phone` does
   `adb forward tcp:8080`, `adb reverse tcp:3001` and registers the webhook (HTTPS required except 127.0.0.1).
 - `gateway.local.json` holds the app password: gitignored, the user fills it in; never print it.
