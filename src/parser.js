@@ -2,10 +2,10 @@
 
 const KEYWORDS = {
   JOIN: ['JOIN', 'SHAMIL', 'REG', 'REGISTER'],
-  IMAM: ['IMAM', 'MASJID', 'MOSQUE'],
-  PANI: ['PANI', 'OBA', 'WATER', 'LEVEL'],
-  SAFE: ['SAFE', 'MEHFOOZ', 'MAHFOOZ', 'KHAIR', 'THEEK', 'OK'],
-  MADAD: ['MADAD', 'HELP', 'MARASTA', 'BACHAO', 'SOS'],
+  START: ['START', 'SHURU', 'AAGHAZ'],
+  METER: ['METER', 'MEETER', 'M', 'READING'],
+  BILL: ['BILL', 'BIL'],
+  HISAAB: ['HISAAB', 'HISAB', 'HISTORY', 'RECORD'],
   STOP: ['STOP', 'BAND'],
 };
 const KEYWORD_OF = {};
@@ -21,82 +21,36 @@ function normalizePhone(raw) {
   return digits ? '+' + digits : s;
 }
 
-const compact = (s) => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
+const intAt = (words, i) => (words[i] !== undefined && /^\d{1,7}$/.test(words[i]) ? Number(words[i]) : null);
 
-function levenshtein(a, b) {
-  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    let prev = row[0];
-    row[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const tmp = row[j];
-      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
-      prev = tmp;
-    }
-  }
-  return row[b.length];
-}
-
-// Returns the place object from river.places, or null.
-function matchPlace(river, text) {
-  const whole = compact(text);
-  if (!whole) return null;
-  // 1) exact alias contained in the text (longest alias wins)
-  let best = null;
-  for (const place of river.places) {
-    for (const alias of [place.name, ...place.aliases]) {
-      const a = compact(alias);
-      if (a && whole.includes(a) && (!best || a.length > best.len)) best = { place, len: a.length };
-    }
-  }
-  if (best) return best.place;
-  // 2) fuzzy: single words and adjacent word pairs, small edit distance
-  const words = String(text).toLowerCase().split(/[^a-z]+/).filter(Boolean);
-  const candidates = [...words];
-  for (let i = 0; i + 1 < words.length; i++) candidates.push(words[i] + words[i + 1]);
-  let fuzzy = null;
-  for (const cand of candidates) {
-    if (cand.length < 4) continue;
-    for (const place of river.places) {
-      for (const alias of [place.name, ...place.aliases]) {
-        const a = compact(alias);
-        const limit = a.length > 6 ? 2 : 1;
-        const d = levenshtein(cand, a);
-        if (d <= limit && (!fuzzy || d < fuzzy.d)) fuzzy = { place, d };
-      }
-    }
-  }
-  return fuzzy ? fuzzy.place : null;
-}
-
-function parseSms(text, river) {
-  // split "PANI4" -> "PANI 4"
+function parseSms(text) {
+  // split "M4521" -> "M 4521"
   const clean = String(text || '').trim().replace(/([a-zA-Z])(\d)/g, '$1 $2').replace(/(\d)([a-zA-Z])/g, '$1 $2');
   if (!clean) return { cmd: 'HELP' };
-  const words = clean.split(/\s+/);
-  const cmd = KEYWORD_OF[words[0].toUpperCase().replace(/[^A-Z]/g, '')];
+  const words = clean.split(/[\s,.:;-]+/).filter(Boolean);
+  const cmd = KEYWORD_OF[words[0].toUpperCase()];
   const rest = words.slice(1);
-  const restText = rest.join(' ');
-  const placeId = (t) => (matchPlace(river, t) || {}).id || null;
 
   switch (cmd) {
-    case 'JOIN':
-    case 'IMAM':
-      return { cmd, place: placeId(restText) };
-    case 'PANI': {
-      const idx = rest.findIndex((w) => /^\d+$/.test(w));
-      const level = idx >= 0 ? Number(rest[idx]) : NaN;
-      if (!(level >= 1 && level <= 5)) return { cmd: 'HELP' };
-      const others = rest.filter((_, i) => i !== idx).join(' ');
-      return { cmd, level, place: placeId(others) };
+    case 'JOIN': {
+      const area = rest.join(' ').toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim().slice(0, 20);
+      return { cmd, area: area || null };
     }
-    case 'MADAD': {
-      const idx = rest.findIndex((w) => /^\d{1,3}$/.test(w));
-      const people = idx >= 0 ? Number(rest[idx]) : null;
-      const note = rest.filter((_, i) => i !== idx).join(' ');
-      return { cmd, people, note, place: placeId(note) };
+    case 'START': {
+      const reading = intAt(rest, 0);
+      if (reading == null) return { cmd: 'BAD', expect: 'START' };
+      const day = intAt(rest, 1);
+      return { cmd, reading, day: day >= 1 && day <= 31 ? day : null };
     }
-    case 'SAFE':
+    case 'METER': {
+      const reading = intAt(rest, 0);
+      return reading == null ? { cmd: 'BAD', expect: 'METER' } : { cmd, reading };
+    }
+    case 'BILL': {
+      const units = intAt(rest, 0);
+      return units == null ? { cmd: 'BAD', expect: 'BILL' } : { cmd, units };
+    }
+    case 'HISAAB':
     case 'STOP':
       return { cmd };
     default:
@@ -104,4 +58,4 @@ function parseSms(text, river) {
   }
 }
 
-module.exports = { normalizePhone, matchPlace, parseSms, levenshtein };
+module.exports = { normalizePhone, parseSms };

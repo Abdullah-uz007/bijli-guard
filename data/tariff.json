@@ -1,0 +1,10 @@
+{
+  "source": "NEPRA residential tariff 2026, energy charge only (taxes, FPA, fixed charges excluded)",
+  "protectedLimit": 200,
+  "penaltyMonths": 6,
+  "cycleDays": 30,
+  "riskThreshold": 180,
+  "protected": [[100, 10.54], [200, 13.01]],
+  "unprotected": [[100, 22.44], [200, 28.91], [300, 33.10], [400, 37.99], [500, 40.20], [600, 41.62], [700, 42.76], [null, 47.69]],
+  "complaint": "PESCO 118"
+}

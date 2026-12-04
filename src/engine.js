@@ -1,173 +1,137 @@
-// Decision engine: state machine for readings, alerts and replies.
-// Pure logic: mutates `state`, returns outbound SMS [{to, text, kind}]. Time is always passed in.
-
+// Household meter logic. Pure: mutates `state`, returns outbound SMS [{to, text, kind}]. Time is passed in.
 const { normalizePhone, parseSms } = require('./parser');
 const { msg } = require('./messages');
+const { billFor, penaltyCost } = require('./tariff');
 
-const HOUR = 3600000;
-const emptyEvent = () => ({ status: 'none', openedAt: null, firstHigh: {}, alerted: {} });
+const DAY = 86400000;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const round1 = (n) => Math.round(n * 10) / 10;
 
-function createState(river) {
-  const observers = {};
-  for (const o of river.observers || []) observers[normalizePhone(o.phone)] = { place: o.place, name: o.name };
-  return { seq: 0, clearedAt: 0, subscribers: {}, observers, readings: [], event: emptyEvent(), madad: [] };
+const createState = () => ({ seq: 0, households: {}, flags: [] });
+
+function newHousehold(area, at) {
+  return { area: area || 'PESHAWAR', joinedAt: at, start: null, readings: [], history: [] };
 }
 
-const placeById = (river, id) => river.places.find((p) => p.id === id);
-
-function addObserver(state, phone, place, name) {
-  state.observers[normalizePhone(phone)] = { place, name: name || 'Nigraan' };
+// Start of the billing cycle: the given day-of-month on or before `at` (local time).
+function cycleStart(day, at) {
+  if (!day) return at;
+  const d = new Date(at);
+  let start = new Date(d.getFullYear(), d.getMonth(), day);
+  if (start.getTime() > at) start = new Date(d.getFullYear(), d.getMonth() - 1, day);
+  return start.getTime();
 }
 
-// Places that have hit level >= 4 in this event, sorted upstream -> downstream.
-function highPlaces(state, river) {
-  return Object.entries(state.event.firstHigh)
-    .map(([id, at]) => ({ id, at, km: placeById(river, id).km }))
-    .sort((a, b) => a.km - b.km);
+function protectedInfo(tariff, h) {
+  const last = h.history.slice(-tariff.penaltyMonths);
+  let streak = 0;
+  for (let i = h.history.length - 1; i >= 0 && h.history[i].units <= tariff.protectedLimit; i--) streak++;
+  const isProtected = last.every((m) => m.units <= tariff.protectedLimit);
+  return { isProtected, monthsNeeded: isProtected ? 0 : Math.max(0, tariff.penaltyMonths - streak) };
 }
 
-function speedInfo(state, river) {
-  const hp = highPlaces(state, river);
-  if (hp.length >= 2) {
-    const [a, b] = hp.slice(-2);
-    const hours = (b.at - a.at) / HOUR;
-    if (hours > 0) {
-      const kmh = (b.km - a.km) / hours;
-      if (kmh >= 2 && kmh <= 80) return { kmh: Math.round(kmh * 10) / 10, measured: true };
-    }
+// Current cycle numbers from the latest reading, or null if no reading yet.
+function cycleInfo(tariff, h) {
+  if (!h.start || !h.readings.length) return null;
+  const latest = h.readings[h.readings.length - 1];
+  const used = latest.reading - h.start.reading;
+  const days = Math.max(1, Math.round((latest.at - h.start.at) / DAY));
+  const projected = Math.round((used / days) * tariff.cycleDays);
+  const daysLeft = Math.max(1, tariff.cycleDays - days);
+  const budget = Math.max(0, round1((tariff.protectedLimit - used) / daysLeft));
+  const status = used > tariff.protectedLimit ? 'crossed' : projected > tariff.riskThreshold ? 'risk' : 'safe';
+  const { isProtected } = protectedInfo(tariff, h);
+  const estimate = billFor(tariff, projected, isProtected);
+  return { used, days, projected, daysLeft, budget, status, estimate, isProtected, lastAt: latest.at };
+}
+
+// Typical monthly use for the penalty calculation: projection, capped at the protected limit.
+const penaltyFor = (tariff, info) => penaltyCost(tariff, Math.min(info.projected, tariff.protectedLimit));
+
+function onMeter(state, tariff, phone, h, reading, at) {
+  if (!h.start) return msg.needStart();
+  if (reading < h.start.reading) return msg.lowReading(h.start.reading);
+  h.readings.push({ reading, at });
+  const info = cycleInfo(tariff, h);
+  if (info.status === 'crossed') return msg.usageCrossed(info);
+  if (info.status === 'risk') return msg.usageRisk(info, penaltyFor(tariff, info));
+  return msg.usageSafe(info);
+}
+
+function onBill(state, tariff, phone, h, units, at) {
+  const info = cycleInfo(tariff, h);
+  const own = info ? info.projected : null;
+  const before = protectedInfo(tariff, h).isProtected;
+  let text;
+  let flagged = false;
+  if (own != null && units > own + Math.max(10, own * 0.08)) {
+    flagged = true;
+    const id = ++state.seq;
+    const rs = billFor(tariff, units, before) - billFor(tariff, own, before);
+    state.flags.push({ id, phone, area: h.area, billed: units, own, excess: units - own, rs, at });
+    text = msg.billOver(units, own, units - own, rs, id);
   }
-  return { kmh: river.defaultWaveSpeedKmh, measured: false };
+  h.history.push({ units, own, flagged, at });
+  if (!flagged) text = msg.billOk(units, own, protectedInfo(tariff, h).isProtected);
+  if (h.start) h.start = { reading: h.start.reading + units, at };
+  h.readings = [];
+  return text;
 }
 
-// Minutes until the surge reaches each place in the danger zone (from the first >= 4 place downstream).
-function computeEtas(state, river, now) {
-  const hp = highPlaces(state, river);
-  if (!hp.length) return {};
-  const front = hp[hp.length - 1];
-  const zoneStart = hp[0].km;
-  const { kmh } = speedInfo(state, river);
-  const etas = {};
-  for (const p of river.places) {
-    if (p.km < zoneStart) continue;
-    const arrival = front.at + ((p.km - front.km) / kmh) * HOUR;
-    etas[p.id] = Math.max(0, Math.round((arrival - now) / 60000));
-  }
-  return etas;
-}
-
-function subscribersOf(state, placeId) {
-  return Object.entries(state.subscribers)
-    .filter(([, s]) => s.place === placeId)
-    .sort(([, a], [, b]) => (a.role === 'imam' ? 0 : 1) - (b.role === 'imam' ? 0 : 1));
-}
-
-function warningFor(phone, sub, place, eta) {
-  return sub.role === 'imam'
-    ? { to: phone, text: msg.imamAnnouncement(place.name, eta), kind: 'imam' }
-    : { to: phone, text: msg.alert(place.name, eta), kind: 'alert' };
-}
-
-function sendAlert(state, river, now) {
-  const etas = computeEtas(state, river, now);
-  const out = [];
-  const places = river.places
-    .filter((p) => etas[p.id] !== undefined && state.event.alerted[p.id] == null)
-    .sort((a, b) => a.km - b.km);
-  if (Object.keys(etas).length) state.event.status = 'alert';
-  for (const p of places) {
-    state.event.alerted[p.id] = now;
-    for (const [phone, sub] of subscribersOf(state, p.id)) out.push(warningFor(phone, sub, p, etas[p.id]));
-  }
-  return out;
-}
-
-function allClear(state, river, now) {
-  const out = [];
-  for (const placeId of Object.keys(state.event.alerted)) {
-    const place = placeById(river, placeId);
-    for (const [phone] of subscribersOf(state, placeId)) out.push({ to: phone, text: msg.allClear(place.name), kind: 'clear' });
-  }
-  for (const sub of Object.values(state.subscribers)) sub.status = 'none';
-  state.event = emptyEvent();
-  state.clearedAt = now;
-  return out;
-}
-
-function onReading(state, river, phone, c, at) {
-  const obs = state.observers[phone];
-  const place = obs ? obs.place : c.place;
-  state.readings.push({ phone, place, level: c.level, at, trusted: !!obs });
-  if (!obs) return [{ to: phone, text: msg.readingUnverified(), kind: 'reply' }];
-
-  const out = [{ to: phone, text: msg.readingAck(placeById(river, place).name, c.level), kind: 'reply' }];
-  const ev = state.event;
-  if (c.level >= 3 && ev.status === 'none') {
-    ev.status = 'watch';
-    ev.openedAt = at;
-  }
-  if (c.level >= 4) {
-    if (ev.firstHigh[place] == null) ev.firstHigh[place] = at;
-    const auto = c.level >= 5 || Object.keys(ev.firstHigh).length >= 2;
-    if (auto || ev.status === 'alert') out.push(...sendAlert(state, river, at));
-    else ev.status = 'pending';
-  }
-  return out;
-}
-
-function handleSms(state, river, { from, text, at }) {
+function handleSms(state, tariff, { from, text, at }) {
   const phone = normalizePhone(from);
-  const c = parseSms(text, river);
-  const reply = (t) => [{ to: phone, text: t, kind: 'reply' }];
-  const sub = state.subscribers[phone];
+  const c = parseSms(text);
+  let h = state.households[phone];
+  const needsHome = ['JOIN', 'START', 'METER', 'BILL'].includes(c.cmd);
+  if (!h && needsHome) h = state.households[phone] = newHousehold(c.area, at);
 
+  let reply;
   switch (c.cmd) {
     case 'JOIN':
-    case 'IMAM': {
-      if (!c.place) return reply(msg.unknownPlace(river));
-      const role = c.cmd === 'IMAM' ? 'imam' : 'resident';
-      const newSub = { place: c.place, role, status: 'none', at };
-      state.subscribers[phone] = newSub;
-      const place = placeById(river, c.place);
-      const out = reply(role === 'imam' ? msg.imamJoined(place.name) : msg.joined(place.name));
-      if (state.event.status === 'alert' && state.event.alerted[c.place] != null) {
-        out.push(warningFor(phone, newSub, place, computeEtas(state, river, at)[c.place] || 0));
-      }
-      return out;
+      h.area = c.area || h.area;
+      reply = msg.joined(h.area);
+      break;
+    case 'START': {
+      const startAt = cycleStart(c.day, at);
+      h.start = { reading: c.reading, at: startAt };
+      h.readings = [];
+      const d = new Date(startAt);
+      reply = msg.startAck(c.reading, `${d.getDate()} ${MONTHS[d.getMonth()]}`);
+      break;
     }
-    case 'PANI':
-      return onReading(state, river, phone, c, at);
-    case 'SAFE':
-      if (sub) sub.status = 'safe';
-      return reply(msg.safeAck());
-    case 'MADAD': {
-      const id = ++state.seq;
-      state.madad.push({ id, phone, place: c.place || (sub && sub.place) || null, people: c.people, note: c.note, at, resolved: false });
-      if (sub) sub.status = 'help';
-      return reply(msg.madadAck(id));
+    case 'METER':
+      reply = onMeter(state, tariff, phone, h, c.reading, at);
+      break;
+    case 'BILL':
+      reply = onBill(state, tariff, phone, h, c.units, at);
+      break;
+    case 'HISAAB': {
+      if (!h) { reply = msg.needStart(); break; }
+      const months = h.history.slice(-6).map((m) => `${MONTHS[new Date(m.at).getMonth()]} ${m.units}`);
+      const p = protectedInfo(tariff, h);
+      reply = msg.history(months, p.isProtected, p.monthsNeeded);
+      break;
     }
     case 'STOP':
-      delete state.subscribers[phone];
-      return reply(msg.stopped());
+      delete state.households[phone];
+      reply = msg.stopped();
+      break;
+    case 'BAD':
+      reply = msg.badNumber(c.expect);
+      break;
     default:
-      return reply(msg.help());
+      reply = msg.help();
   }
+  return [{ to: phone, text: reply, kind: 'reply' }];
 }
 
-function resolveMadad(state, id) {
-  const req = state.madad.find((m) => m.id === Number(id));
-  if (!req) return false;
-  req.resolved = true;
-  return true;
+function remindAll(state, tariff, now) {
+  return Object.entries(state.households)
+    .filter(([, h]) => h.start)
+    .map(([phone, h]) => {
+      const info = cycleInfo(tariff, h);
+      return { to: phone, text: msg.reminder(info ? info.used : null), kind: 'reminder' };
+    });
 }
 
-// Newest trusted reading per place since the last all-clear.
-function latestLevels(state) {
-  const levels = {};
-  for (const r of state.readings) if (r.trusted && r.at > state.clearedAt) levels[r.place] = r.level;
-  return levels;
-}
-
-module.exports = {
-  createState, handleSms, sendAlert, allClear, speedInfo, computeEtas,
-  resolveMadad, addObserver, latestLevels, placeById,
-};
+module.exports = { createState, handleSms, cycleInfo, protectedInfo, remindAll, cycleStart, penaltyFor, MONTHS };

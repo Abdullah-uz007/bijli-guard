@@ -1,40 +1,37 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const river = require('../data/river.json');
-const { msg, isGsmSafe, fmtEta } = require('../src/messages');
+const { msg, isGsmSafe } = require('../src/messages');
 
-const LONG = 'Khwazakhela';
-const singles = () => [
-  msg.joined(LONG), msg.imamJoined(LONG), msg.unknownPlace(river), msg.readingAck(LONG, 5),
-  msg.readingUnverified(), msg.safeAck(), msg.madadAck(999), msg.stopped(), msg.help(),
-  msg.alert(LONG, 0), msg.alert(LONG, 35), msg.alert(LONG, 999), msg.allClear(LONG),
+const info = { used: 1999, days: 30, projected: 99999, budget: 99.9, daysLeft: 30, estimate: 99999 };
+const all = () => [
+  msg.joined('UNIVERSITY TOWN EXT'), msg.needStart(), msg.badNumber('METER 4521'),
+  msg.startAck(999999, '12 Nov'), msg.lowReading(999999),
+  msg.usageSafe(info), msg.usageRisk(info, 99999), msg.usageCrossed(info),
+  msg.billOk(999, 999, true), msg.billOk(999, null, false),
+  msg.billOver(999, 999, 999, 99999, 999),
+  msg.history(['Jan 210', 'Feb 199', 'Mar 188', 'Apr 177', 'May 166', 'Jun 155'], false, 6),
+  msg.reminder(1999), msg.reminder(null), msg.stopped(), msg.help(),
 ];
 
-test('every single-part SMS is GSM-safe ASCII and <= 160 chars', () => {
-  for (const s of singles()) {
+test('every SMS is GSM-safe and fits one message', () => {
+  for (const s of all()) {
     assert.ok(isGsmSafe(s), `not GSM-safe: ${s}`);
     assert.ok(s.length <= 160, `${s.length} chars: ${s}`);
   }
 });
 
-test('alert says ABHI when the flood is already arriving, minutes otherwise', () => {
-  assert.match(msg.alert('Mingora', 0), /ABHI/);
-  assert.match(msg.alert('Mingora', 35), /35 min/);
-  assert.match(msg.alert('Mingora', 35), /SAFE/);
-  assert.match(msg.alert('Mingora', 35), /MADAD/);
+test('risk message names the danger, the penalty and the daily budget', () => {
+  const s = msg.usageRisk({ used: 143, days: 23, projected: 238, budget: 4.7, daysLeft: 7 }, 11910);
+  assert.match(s, /KHATRA/);
+  assert.match(s, /Rs 11,910/);
+  assert.match(s, /4\.7/);
+  assert.match(s, /200 paar/);
 });
 
-test('imam announcement fits 2 SMS and has Urdu + Pashto', () => {
-  for (const eta of [0, 35, 999]) {
-    const s = msg.imamAnnouncement(LONG, eta);
-    assert.ok(isGsmSafe(s));
-    assert.ok(s.length <= 306, `${s.length} chars`);
-    assert.match(s, /PASHTO/);
-  }
-});
-
-test('fmtEta formats minutes and hours', () => {
-  assert.equal(fmtEta(35), '35 min');
-  assert.equal(fmtEta(130), '2 ghante 10 min');
-  assert.equal(fmtEta(120), '2 ghante');
+test('over-billing message gives evidence and complaint route', () => {
+  const s = msg.billOver(212, 188, 24, 790, 17);
+  assert.match(s, /212/);
+  assert.match(s, /188/);
+  assert.match(s, /PESCO 118/);
+  assert.match(s, /BG-17/);
 });
