@@ -4,80 +4,153 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bijli Guard — the 200-unit cliff</title>
-<link rel="stylesheet" href="style.css">
+<meta name="description" content="SMS warnings before a family crosses the 200-unit protected electricity limit. Any phone, no app, no internet.">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
-<header class="top">
-  <div class="brand">
-    <span class="logo">⚡</span>
-    <div>
-      <h1>BIJLI GUARD</h1>
-      <p>Warns families by SMS before unit 201 costs them 6 months of higher bills</p>
-    </div>
-  </div>
-  <div class="pills">
-    <span id="pillGateway" class="pill">Gateway…</span>
-    <span id="pillNet" class="pill">Internet…</span>
-    <span class="pill"><span id="clock">—</span><button id="dayBtn" class="mini" title="Jump the demo clock one day ahead">+1 day</button></span>
-  </div>
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#0B0B0B" stroke-width="1.4"/>
+    </pattern>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <a class="mark" href="#top">BIJLI GUARD</a>
+  <nav aria-label="Sections">
+    <a href="#problem">Problem</a><a href="#how">How it works</a><a href="#board">Live board</a><a href="#try">Try it</a>
+    <a href="https://github.com/Abdullah-uz007/bijli-guard" target="_blank" rel="noopener">Code</a>
+  </nav>
+  <p class="status mono"><span id="stGateway">GATEWAY</span><span id="stNet">INTERNET</span><span id="clock">—</span></p>
 </header>
 
-<div class="banner" id="banner">Text <b>JOIN TOPI</b> to <b id="bannerNumber">the Bijli Guard number</b> · works on any phone, no internet</div>
-
-<section class="kpis">
-  <div class="kpi good"><b id="kProtected">0</b><span>homes still protected</span></div>
-  <div class="kpi warn"><b id="kRisk">0</b><span>heading over 200 this month</span><em id="kRiskRs"></em></div>
-  <div class="kpi bad"><b id="kCrossed">0</b><span>already crossed 200</span></div>
-  <div class="kpi flag"><b id="kFlags">0</b><span>over-billing cases caught</span><em id="kFlagsRs"></em></div>
-</section>
-
-<main class="grid">
-  <section class="panel cliffpanel">
-    <h2>The 200-unit cliff <small>each dot = one home, by units projected this month</small></h2>
-    <svg id="cliff" viewBox="0 0 820 224" preserveAspectRatio="xMidYMid meet"></svg>
-    <p class="explain" id="explain"></p>
-  </section>
-
-  <section class="panel evidence">
-    <h2>Over-billing evidence <small>for PESCO / NEPRA complaints</small></h2>
-    <ul id="areas" class="list"></ul>
-  </section>
-
-  <section class="panel homespanel">
-    <h2>Households <small id="homesCount"></small></h2>
-    <div class="tablewrap">
-      <table>
-        <thead><tr><th>Phone</th><th>Area</th><th>Units</th><th>Projected</th><th>Daily budget</th><th>Status</th><th>Protected</th><th>Last 6 bills</th></tr></thead>
-        <tbody id="homes"></tbody>
-      </table>
+<main id="top">
+  <section class="hero">
+    <div class="hero-num" aria-hidden="true">200</div>
+    <div class="hero-copy">
+      <p class="kicker mono">SOFTCOM ’27 · THEME 01 JUGAAD 2.0 · KHYBER PAKHTUNKHWA</p>
+      <h1><span class="sr">200 </span>units. Go one over and a family pays <span class="nowrap">Rs 11,910</span> more.</h1>
+      <p class="lede">Bijli Guard texts them before it happens. Any phone. No app. No internet.</p>
+      <p class="cta mono"><span>TEXT</span><b>JOIN TOPI</b><span>TO</span><b id="ctaNumber">THE BIJLI GUARD NUMBER</b></p>
     </div>
   </section>
 
-  <section class="panel feedpanel">
-    <h2>Live SMS <small id="feedCount"></small></h2>
-    <ul id="feed" class="feed"></ul>
+  <div class="ticker mono" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
+
+  <section id="problem" class="section">
+    <header class="sec-head">
+      <span class="sec-no mono">01</span>
+      <h2>The cliff</h2>
+      <p>A home that stays at or under 200 units every month is <i>protected</i> and pays the lowest rates. One month over, and it pays non-protected rates for the next six.</p>
+    </header>
+    <div class="cliff3">
+      <div><p class="label mono">Protected home · 150 units</p><p class="num" id="pProt">—</p><p class="label mono">rupees a month</p></div>
+      <div><p class="label mono">Same home after crossing 200 once</p><p class="num" id="pUnprot">—</p><p class="label mono">rupees a month, for six months</p></div>
+      <div class="inv"><p class="label mono">Extra paid for one bad month</p><p class="num" id="pExtra">—</p><p class="label mono">rupees, before taxes</p></div>
+    </div>
+    <p class="source mono">NEPRA residential tariff 2026, energy charge only: protected Rs 10.54 / 13.01 per unit, non-protected Rs 22.44 / 28.91. Families find out when the bill arrives, when nothing can be changed.</p>
+  </section>
+
+  <section id="how" class="section">
+    <header class="sec-head">
+      <span class="sec-no mono">02</span>
+      <h2>Four words</h2>
+      <p>The whole product fits on a keypad phone. Every reply is Roman Urdu and fits in one SMS.</p>
+    </header>
+    <ol class="steps">
+      <li><p class="step-no mono">A · ONCE</p><p class="cmd">JOIN TOPI</p><p class="what">Register with your area.</p>
+        <p class="reply mono">Bijli Guard: Aap register ho gaye (TOPI). Pichle bill ki Present Reading aur tareekh bhejein…</p></li>
+      <li><p class="step-no mono">B · ONCE A MONTH</p><p class="cmd">START 4378 12</p><p class="what">The last bill’s reading and the day it was taken.</p>
+        <p class="reply mono">Shukriya! Mahina shuru: reading 4378 (12 Nov). Har hafte meter dekh kar bhejein…</p></li>
+      <li><p class="step-no mono">C · EVERY WEEK</p><p class="cmd">METER 4521</p><p class="what">Today’s number, read off the meter on the wall.</p>
+        <p class="reply mono alarm">KHATRA! 143 units 23 din mein. Is raftar se 187 units. Protected gaya to 6 mahine Rs 15,440 zyada. Rozana 8.1 se kam.</p></li>
+      <li><p class="step-no mono">D · WHEN THE BILL COMES</p><p class="cmd">BILL 230</p><p class="what">Checked against your own dated readings.</p>
+        <p class="reply mono alarm">SHAK: Bill 230 units, aap ki readings 202. 28 units zyada (Rs 927). Complaint: PESCO 118, ref BG-6.</p></li>
+    </ol>
+  </section>
+
+  <section id="board" class="section">
+    <header class="sec-head">
+      <span class="sec-no mono">03</span>
+      <h2>Live board</h2>
+      <p>Every home that texts in, updated the moment an SMS arrives. Real numbers are masked.</p>
+      <div class="controls mono">
+        <button id="dayBtn" type="button">+1 day</button>
+        <button id="btnRemind" type="button">Weekly reminder</button>
+        <button id="btnSeed" type="button">Load demo homes</button>
+        <button id="btnReset" type="button">Reset</button>
+      </div>
+    </header>
+
+    <div class="kpis">
+      <div><p class="num" id="kProtected">—</p><p class="label mono" id="kProtLabel">Homes still protected</p></div>
+      <div><p class="num" id="kRisk">—</p><p class="label mono">Heading over 200<span id="kRiskRs"></span></p></div>
+      <div class="inv"><p class="num" id="kCrossed">—</p><p class="label mono">Already crossed 200</p></div>
+      <div><p class="num" id="kFlags">—</p><p class="label mono">Over-billing caught<span id="kFlagsRs"></span></p></div>
+    </div>
+
+    <figure class="chart">
+      <figcaption class="chart-head mono">
+        <span>The 200-unit cliff · one mark per home · units projected this month</span>
+        <span class="legend" id="legend"></span>
+      </figcaption>
+      <svg id="cliff" viewBox="0 0 1200 330" role="img" aria-label="Homes plotted by projected units, with the 200-unit limit"></svg>
+    </figure>
+
+    <div class="board-grid">
+      <div class="homes">
+        <p class="col-head mono"><span>Households</span><span id="homesCount"></span></p>
+        <div class="tablewrap">
+          <table class="mono">
+            <thead><tr><th>Phone</th><th>Area</th><th class="r">Used</th><th class="r">Proj.</th><th>Status</th><th>Protected</th><th>Last 6 bills</th></tr></thead>
+            <tbody id="homes"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="evidence">
+        <p class="col-head mono"><span>Over-billing evidence</span><span>by area</span></p>
+        <ul id="areas" class="mono"></ul>
+      </div>
+      <div class="log">
+        <p class="col-head mono"><span>SMS log</span><span id="feedCount"></span></p>
+        <ul id="feed" class="mono"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="try" class="section">
+    <header class="sec-head">
+      <span class="sec-no mono">04</span>
+      <h2>Try it</h2>
+      <p>No phone handy? This simulator sends through exactly the same pipeline as a real SMS.</p>
+    </header>
+    <div class="try-grid">
+      <div class="try-side">
+        <p class="label mono">Choose a phone</p>
+        <div id="simPhones" class="personas mono"></div>
+        <button id="btnPlay" class="big-btn mono" type="button">Play the 60-second story</button>
+        <p class="label mono">Registers a phone, sends two readings four days apart, then gets an over-billed bill flagged. Watch the board above update.</p>
+      </div>
+      <div class="phone">
+        <div class="phone-top"><span class="speaker"></span></div>
+        <div class="phone-screen">
+          <p class="screen-head mono"><span id="simTitle">JUDGE</span><span>BIJLI GUARD</span></p>
+          <ul id="simInbox" class="mono"></ul>
+        </div>
+        <form id="simForm" class="phone-input mono"><input id="simText" autocomplete="off" aria-label="SMS text" placeholder="TYPE AN SMS"><button>Send</button></form>
+        <div class="keypad mono" id="simChips"></div>
+      </div>
+    </div>
   </section>
 </main>
 
-<aside id="sim" class="sim">
-  <button id="simToggle" class="simtoggle">📱 SMS simulator ▲</button>
-  <div class="simbody">
-    <div class="simphones" id="simPhones"></div>
-    <div class="simchat">
-      <div class="simtitle" id="simTitle"></div>
-      <ul id="simInbox"></ul>
-      <div class="chips" id="simChips"></div>
-      <form id="simForm"><input id="simText" autocomplete="off" placeholder="Type an SMS, e.g. METER 4521"><button>Send</button></form>
-    </div>
-    <div class="simtools">
-      <button id="btnPlay" class="primary">▶ Play demo story</button>
-      <button id="btnSeed">Load 24 demo homes</button>
-      <button id="btnRemind">Send weekly reminder SMS</button>
-      <button id="btnReset" class="ghost">Reset everything</button>
-    </div>
-  </div>
-</aside>
+<footer class="foot mono">
+  <span>Bijli Guard · SOFTCOM ’27 · Built by Abdullah, UET Peshawar</span>
+  <span>Runs with Wi-Fi off · zero dependencies · <a href="https://github.com/Abdullah-uz007/bijli-guard" target="_blank" rel="noopener">source</a> · <a href="https://github.com/Abdullah-uz007/bijli-guard/blob/main/docs/TECHNICAL.md" target="_blank" rel="noopener">technical docs</a></span>
+</footer>
 
-<script src="app.js"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

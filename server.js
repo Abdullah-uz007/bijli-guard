@@ -189,7 +189,12 @@ function serveStatic(req, res) {
   if (!file.startsWith(path.join(ROOT, 'public'))) return send(res, 403, { error: 'forbidden' });
   fs.readFile(file, (err, buf) => {
     if (err) return send(res, 404, { error: 'not found' });
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    const ext = path.extname(file);
+    res.writeHead(200, {
+      'content-type': TYPES[ext] || 'application/octet-stream',
+      // Fonts never change; pages, styles and scripts must always be fresh after a redeploy.
+      'cache-control': ext === '.woff2' ? 'public, max-age=31536000, immutable' : 'no-cache',
+    });
     res.end(buf);
   });
 }
