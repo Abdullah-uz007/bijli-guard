@@ -2,10 +2,16 @@
 const $ = (id) => document.getElementById(id);
 const INK = '#0B0B0B';
 const PAPER = '#F3F2EE';
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S = null;
 let simPhone = 'SIM-JUDGE';
-const seenLog = new Set();
 let tickerKey = null; // null so the "waiting" line renders even when there are no messages yet
+let firstLoad = true; // messages that existed before the page opened get no toast or flash
+let awaiting = null; // { phone, afterId, until } while the simulator phone shows "typing…"
+const seenLog = new Set();
+const seenSim = new Set();
+const seenMarks = new Set();
+const visible = { problem: false, board: false };
 
 // ---------- helpers ----------
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,11 +22,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const simNow = () => (S ? S.clock.now + (Date.now() - S.clock.realAt) * S.clock.speed : Date.now());
 const hhmm = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const lastLogId = () => (S && S.log.length ? S.log[S.log.length - 1].id : 0);
+const buzz = (ms) => { if (navigator.vibrate) navigator.vibrate(ms); };
 
 // Server already masks real numbers ("0300 ***4567"); simulator ids get a readable name.
 function who(phone) {
-  if (!phone.startsWith('SIM-')) return phone;
-  return phone.slice(4).replace(/-/g, ' ');
+  return phone.startsWith('SIM-') ? phone.slice(4).replace(/-/g, ' ') : phone;
 }
 
 // On a hosted deployment, actions that change shared data need the admin key (asked once, kept in this browser).
@@ -50,6 +57,31 @@ function billFor(units, isProtected) {
     prev = top;
   }
   return total;
+}
+
+// Numbers glide to their new value instead of jumping.
+function countTo(el, to, fmt = String) {
+  const from = Number(el.dataset.v || 0);
+  el.dataset.v = to;
+  cancelAnimationFrame(el._raf);
+  if (from === to) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const step = (t) => {
+    const p = Math.min(1, (t - t0) / 950);
+    el.textContent = fmt(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))));
+    if (p < 1) el._raf = requestAnimationFrame(step);
+  };
+  el._raf = requestAnimationFrame(step);
+}
+
+function toast(title, text) {
+  const box = $('toasts');
+  while (box.children.length >= 3) box.firstElementChild.remove();
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<b>${esc(title)}</b>${esc(text.length > 110 ? text.slice(0, 107) + '…' : text)}`;
+  box.append(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 380); }, 3800);
 }
 
 // One mark per status: hollow = safe, half = at risk, solid = crossed, square = a live (real or judge) phone.
@@ -98,32 +130,58 @@ function renderTicker() {
   $('ticker').innerHTML = html + html; // doubled for a seamless loop
 }
 
-// ---------- problem numbers ----------
+// ---------- 01 the cliff ----------
 function renderProblem() {
+  if (!visible.problem) return;
   const p = billFor(150, true);
   const u = billFor(150, false);
-  $('pProt').textContent = n(p);
-  $('pUnprot').textContent = n(u);
-  $('pExtra').textContent = n(6 * (u - p));
+  countTo($('pProt'), Math.round(p), n);
+  countTo($('pUnprot'), Math.round(u), n);
+  countTo($('pExtra'), Math.round(6 * (u - p)), n);
 }
 
-// ---------- KPIs ----------
+const range = $('calcRange');
+let wasOver = false;
+function renderCalc(byHand) {
+  if (!S) return;
+  const t = S.tariff;
+  const u = Number(range.value);
+  const over = u > t.protectedLimit;
+  const room = t.protectedLimit - u;
+  range.style.setProperty('--p', `${((u - range.min) / (range.max - range.min)) * 100}%`);
+  $('calcUnits').textContent = `${u} units`;
+  $('calcBill').textContent = `Rs ${n(billFor(u, true))}`;
+  $('calcNext').textContent = over ? `Rs ${n(t.penaltyMonths * (billFor(150, false) - billFor(150, true)))}` : 'Rs 0';
+  $('calcTag').textContent = over ? 'Crossed the limit' : room <= 20 ? 'Careful' : 'Safe';
+  $('calcText').textContent = over ? `Protected status lost for ${t.penaltyMonths} months` : room <= 20 ? `Only ${room} units left` : `${room} units of room`;
+  const calc = $('calc');
+  calc.classList.toggle('over', over);
+  if (byHand && over && !wasOver && !REDUCED) {
+    calc.classList.remove('jolt');
+    void calc.offsetWidth; // restart the animation
+    calc.classList.add('jolt');
+    buzz(25);
+  }
+  wasOver = over;
+}
+range.addEventListener('input', () => renderCalc(true));
+
+// ---------- 03 live board ----------
 function renderKpis() {
+  if (!visible.board) return;
   const homes = S.homes;
   const tracked = homes.filter((h) => h.info);
   const risk = tracked.filter((h) => h.info.status === 'risk');
-  const flags = S.areas.reduce((a, x) => a + x.flags, 0);
   const flagRs = S.areas.reduce((a, x) => a + x.rs, 0);
-  $('kProtected').textContent = pad2(homes.filter((h) => h.isProtected).length);
+  countTo($('kProtected'), homes.filter((h) => h.isProtected).length, pad2);
   $('kProtLabel').textContent = `of ${homes.length} homes still protected`;
-  $('kRisk').textContent = pad2(risk.length);
+  countTo($('kRisk'), risk.length, pad2);
   $('kRiskRs').textContent = risk.length ? `Rs ${n(risk.reduce((a, h) => a + h.penalty, 0))} at stake` : '';
-  $('kCrossed').textContent = pad2(tracked.filter((h) => h.info.status === 'crossed').length);
-  $('kFlags').textContent = pad2(flags);
+  countTo($('kCrossed'), tracked.filter((h) => h.info.status === 'crossed').length, pad2);
+  countTo($('kFlags'), S.areas.reduce((a, x) => a + x.flags, 0), pad2);
   $('kFlagsRs').textContent = flagRs ? `Rs ${n(flagRs)} overcharged` : '';
 }
 
-// ---------- the cliff ----------
 function renderCliff() {
   const L = 168, R = 1184, T = 46, B = 272;
   const X = (u) => L + (Math.min(u, 300) / 300) * (R - L);
@@ -148,6 +206,13 @@ function renderCliff() {
   if (!S.homes.length) svg += `<text x="${(L + R) / 2}" y="${(T + B) / 2}" text-anchor="middle">No homes yet. Text JOIN TOPI, or load demo homes.</text>`;
 
   const live = [];
+  let fresh = 0;
+  const popClass = (key) => {
+    // Hold the entrance until the board is on screen, then pop each home in, one after another.
+    if (seenMarks.has(key) || !visible.board) return '';
+    seenMarks.add(key);
+    return ` class="pop" style="--d:${Math.min(fresh++ * 35, 900)}ms"`;
+  };
   for (const h of S.homes) {
     if (!h.info) continue;
     const lane = lanes.indexOf(h.area);
@@ -155,19 +220,19 @@ function renderCliff() {
     const x = X(h.info.projected);
     const y = T + lane * laneH + laneH / 2 + jitter;
     const title = `<title>${esc(who(h.phone))}: ${h.info.used} units in ${h.info.days} days, ${h.info.projected} projected</title>`;
-    if (isDemo(h.phone)) svg += `<g>${title}${mark(h.info.status, x, y)}</g>`;
+    if (isDemo(h.phone)) svg += `<g${popClass(h.phone)}>${title}${mark(h.info.status, x, y)}</g>`;
     else live.push({ x, y, h, title });
   }
   for (const { x, y, h, title } of live) {
-    svg += `<g class="live">${title}<rect x="${x - 8}" y="${y - 8}" width="16" height="16" fill="${INK}"/>`;
+    svg += `<circle class="pulse" cx="${x}" cy="${y}" r="12" fill="none" stroke="${INK}" stroke-width="2"/>`;
+    svg += `<g class="live"><g${popClass(h.phone)}>${title}<rect x="${x - 8}" y="${y - 8}" width="16" height="16" fill="${INK}"/>`;
     svg += `<rect class="lbl" x="${x - 40}" y="${y - 40}" width="80" height="22" fill="${INK}"/>`;
-    svg += `<text x="${x}" y="${y - 24}" text-anchor="middle" style="fill:${PAPER}">${esc(who(h.phone))}</text></g>`;
+    svg += `<text x="${x}" y="${y - 24}" text-anchor="middle" style="fill:${PAPER}">${esc(who(h.phone))}</text></g></g>`;
   }
   const el = $('cliff');
   el.innerHTML = svg;
   // Size the black tags to their text, whatever font actually loaded.
-  const limit = el.querySelector('#limitText');
-  el.querySelector('#limitBox').setAttribute('width', limit.getComputedTextLength() + 20);
+  el.querySelector('#limitBox').setAttribute('width', el.querySelector('#limitText').getComputedTextLength() + 20);
   for (const g of el.querySelectorAll('g.live')) {
     const t = g.querySelector('text');
     const w = t.getComputedTextLength() + 16;
@@ -177,7 +242,6 @@ function renderCliff() {
   }
 }
 
-// ---------- households ----------
 const STATUS = { safe: 'Safe', risk: 'At risk', crossed: 'Crossed', none: 'No reading' };
 const ORDER = { crossed: 0, risk: 1, safe: 2, none: 3 };
 function spark(history) {
@@ -204,7 +268,6 @@ function renderHomes() {
   }).join('');
 }
 
-// ---------- evidence ----------
 function renderAreas() {
   const rows = S.areas.filter((a) => a.flags);
   if (!rows.length) {
@@ -218,37 +281,61 @@ function renderAreas() {
       <span class="ebar"><i style="width:${Math.round((a.rs / max) * 100)}%"></i></span></li>`).join('');
 }
 
-// ---------- SMS log ----------
 function renderFeed() {
   const items = S.log.slice(-60).reverse();
   $('feedCount').textContent = `${S.log.length} messages`;
-  const first = seenLog.size === 0;
   $('feed').innerHTML = items.length ? items.map((l) => {
-    const fresh = !first && !seenLog.has(l.id);
+    const fresh = !firstLoad && !seenLog.has(l.id);
     return `<li class="${l.dir}${fresh ? ' fresh' : ''}"><div class="hd">
       <span>${l.dir === 'in' ? 'In from' : 'Out to'} ${esc(who(l.phone))}</span>
       <span>${hhmm(l.at)}${l.dir === 'out' && l.status ? ` · ${esc(l.status)}` : ''}</span></div>${esc(l.text)}</li>`;
   }).join('') : '<li class="empty">No messages yet.</li>';
+  // A small notice for each new message from a phone, and for each warning sent.
+  if (!firstLoad) {
+    for (const l of [...items].reverse()) {
+      if (seenLog.has(l.id)) continue;
+      if (l.dir === 'in') toast(`SMS in · ${who(l.phone)}`, l.text);
+      else if (/^(KHATRA|SHAK)/.test(l.text)) toast(`Warning sent · ${who(l.phone)}`, l.text);
+    }
+  }
   for (const l of items) seenLog.add(l.id);
 }
 
-// ---------- simulator phone ----------
+// ---------- 04 try it: the simulator phone ----------
 const PERSONAS = [['SIM-JUDGE', "Judge's phone"], ['SIM-HOME-01', 'Home 01'], ['SIM-HOME-02', 'Home 02'], ['SIM-HOME-03', 'Home 03']];
 const KEYS = ['JOIN TOPI', 'START 4378 12', 'METER 4478', 'METER 4560', 'METER 4600', 'BILL 230', 'HISAAB', 'STOP', 'HELP'];
+
 function renderSim() {
   $('simPhones').innerHTML = PERSONAS.map(([p, label]) => `<button type="button" data-phone="${p}" class="${p === simPhone ? 'sel' : ''}">${label}</button>`).join('');
   $('simTitle').textContent = PERSONAS.find(([p]) => p === simPhone)[1];
-  const msgs = S ? S.log.filter((l) => l.phone === simPhone).slice(-30) : [];
-  $('simInbox').innerHTML = msgs.length
-    ? msgs.map((l) => `<li class="${l.dir === 'in' ? 'me' : ''}">${esc(l.text)}</li>`).join('')
+  let msgs = S ? S.log.filter((l) => l.phone === simPhone).slice(-30) : [];
+  // While "typing…", hold back Bijli Guard's reply so it lands after a beat, like a real SMS.
+  const typing = awaiting && awaiting.phone === simPhone && Date.now() < awaiting.until;
+  if (typing) msgs = msgs.filter((l) => l.dir === 'in' || l.id <= awaiting.afterId);
+  const inbox = $('simInbox');
+  inbox.innerHTML = msgs.length || typing
+    ? msgs.map((l) => `<li class="${l.dir === 'in' ? 'me' : ''}${!seenSim.has(l.id) && !firstLoad ? ' new' : ''}">${esc(l.text)}</li>`).join('') +
+      (typing ? '<li class="typing" aria-label="Bijli Guard is typing"><i></i><i></i><i></i></li>' : '')
     : '<li class="hint">Press a key below, or type an SMS. Start with 1: JOIN TOPI.</li>';
-  $('simInbox').scrollTop = 1e6;
+  for (const l of msgs) seenSim.add(l.id);
+  inbox.scrollTop = 1e6;
   $('simChips').innerHTML = KEYS.map((k, i) => `<button type="button" data-sms="${k}"><b>${i + 1}</b>${k}</button>`).join('');
 }
-const simSend = (text) => api('/api/sim/send', { from: simPhone, text });
+
+async function simSend(text) {
+  awaiting = { phone: simPhone, afterId: lastLogId(), until: Date.now() + 850 };
+  setTimeout(() => S && renderSim(), 900);
+  renderSim();
+  return api('/api/sim/send', { from: simPhone, text });
+}
 
 $('simPhones').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { simPhone = b.dataset.phone; renderSim(); } });
-$('simChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) simSend(b.dataset.sms); });
+$('simChips').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  buzz(8);
+  simSend(b.dataset.sms);
+});
 $('simForm').addEventListener('submit', (e) => { e.preventDefault(); const t = $('simText').value.trim(); if (t) { simSend(t); $('simText').value = ''; } });
 $('btnSeed').addEventListener('click', () => api('/api/demo/seed'));
 $('btnRemind').addEventListener('click', () => api('/api/remind'));
@@ -261,7 +348,7 @@ $('btnPlay').addEventListener('click', async () => {
   btn.disabled = true;
   simPhone = 'SIM-JUDGE';
   renderSim();
-  const steps = [['JOIN TOPI', 1800], ['START 4378 12', 2600], ['METER 4478', 4200], ['+4 DAYS', 1800], ['METER 4560', 5000], ['BILL 230', 3500], ['HISAAB', 0]];
+  const steps = [['JOIN TOPI', 2000], ['START 4378 12', 2800], ['METER 4478', 4200], ['+4 DAYS', 1800], ['METER 4560', 5000], ['BILL 230', 3800], ['HISAAB', 0]];
   for (let i = 0; i < steps.length; i++) {
     const [step, wait] = steps[i];
     btn.textContent = `${i + 1}/${steps.length} · ${step}`;
@@ -273,14 +360,52 @@ $('btnPlay').addEventListener('click', async () => {
   btn.disabled = false;
 });
 
+// ---------- scroll: reveals, count-ups, active section ----------
+function setupScroll() {
+  const groups = ['.sec-head', '.cliff3 > div', '.calc', '.steps li', '.kpis > div', '.chart', '.board-grid', '.try-side', '.phone'];
+  const els = [];
+  for (const sel of groups) {
+    document.querySelectorAll(sel).forEach((el, i) => {
+      el.classList.add('reveal');
+      el.style.setProperty('--d', `${(i % 4) * 90}ms`);
+      els.push(el);
+    });
+  }
+  if (!('IntersectionObserver' in window)) {
+    els.forEach((el) => el.classList.add('in'));
+    visible.problem = visible.board = true;
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+  els.forEach((el) => io.observe(el));
+
+  const once = (el, key, cb) => {
+    const o = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) { visible[key] = true; o.disconnect(); if (S) cb(); }
+    }, { threshold: 0.35 });
+    o.observe(el);
+  };
+  once(document.querySelector('.cliff3'), 'problem', renderProblem);
+  once(document.querySelector('.kpis'), 'board', () => { renderKpis(); renderCliff(); });
+
+  const links = [...document.querySelectorAll('nav a[href^="#"]')];
+  const nav = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) links.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#${e.target.id}`));
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  ['problem', 'how', 'board', 'try'].forEach((id) => nav.observe($(id)));
+}
+
 // ---------- legend + live updates ----------
 $('legend').innerHTML = ['safe', 'risk', 'crossed'].map((s) => `<span>${icon(s)}${STATUS[s]}</span>`).join('') +
   `<span><svg width="14" height="14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" fill="${INK}"/></svg>Live phone</span>` +
   `<span><svg width="22" height="14" aria-hidden="true"><rect x="1" y="1" width="20" height="12" fill="url(#hatch)" stroke="${INK}"/></svg>The cliff</span>`;
 
 function render() {
-  renderStatus(); renderClock(); renderTicker(); renderProblem(); renderKpis();
+  renderStatus(); renderClock(); renderTicker(); renderProblem(); renderCalc(false); renderKpis();
   renderCliff(); renderHomes(); renderAreas(); renderFeed(); renderSim();
+  firstLoad = false;
 }
 const es = new EventSource('/api/stream');
 es.addEventListener('update', (e) => { S = JSON.parse(e.data); render(); });
@@ -288,4 +413,5 @@ es.onerror = () => { const el = $('stGateway'); el.textContent = 'Server not run
 window.addEventListener('online', renderNet);
 window.addEventListener('offline', renderNet);
 setInterval(() => S && renderClock(), 1000);
+setupScroll();
 renderSim();
