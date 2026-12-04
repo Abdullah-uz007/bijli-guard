@@ -4,6 +4,9 @@
 
 SOFTCOM ’27 Hackathon, GIK Institute · Theme 1: **Jugaad 2.0**. Built by Abdullah (BS Computer Science, UET Peshawar).
 
+**Live demo:** https://bijli-guard.onrender.com (free tier: the first visit after a quiet spell can take ~50 s to wake up).
+Open **📱 SMS simulator** at the bottom and press **▶ Play demo story**, or text from a virtual phone.
+
 ---
 
 ## The problem

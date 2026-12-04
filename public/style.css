@@ -88,3 +88,18 @@ tr.real td { background: #ffb70312; } tr.real td:first-child { color: var(--ambe
 .chips button { padding: 3px 9px; font-size: 13px; }
 #simForm { display: flex; gap: 6px; } #simForm input { flex: 1; background: #0a0e17; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; }
 .simtools { display: flex; flex-direction: column; gap: 8px; }
+
+/* Phones and narrow windows: one scrolling column instead of the control-room grid. */
+@media (max-width: 960px) {
+  body { overflow: auto; height: auto; }
+  .top { flex-wrap: wrap; gap: 10px; }
+  .pills { flex-wrap: wrap; }
+  .banner { font-size: 17px; }
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .kpi b { font-size: 28px; }
+  .grid { grid-template-columns: 1fr; grid-template-rows: none; padding-bottom: 60px; }
+  #cliff { height: 260px; flex: none; }
+  .list, .feed, .tablewrap { max-height: 380px; }
+  .simbody { grid-template-columns: 1fr; height: 72vh; overflow-y: auto; }
+  .simchat { min-height: 300px; }
+}
