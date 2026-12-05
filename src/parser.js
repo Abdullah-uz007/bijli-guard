@@ -28,6 +28,7 @@ function parseSms(text) {
   const clean = String(text || '').trim().replace(/([a-zA-Z])(\d)/g, '$1 $2').replace(/(\d)([a-zA-Z])/g, '$1 $2');
   if (!clean) return { cmd: 'HELP' };
   const words = clean.split(/[\s,.:;-]+/).filter(Boolean);
+  if (!words.length) return { cmd: 'HELP' }; // e.g. "::" or an emoji-only SMS
   const cmd = KEYWORD_OF[words[0].toUpperCase()];
   const rest = words.slice(1);
 

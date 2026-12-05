@@ -35,14 +35,14 @@
 
     { go: '#board', say: 'Now the real thing. This is the live board an NGO, a union council or a PESCO office would use.' },
     { go: '.chart', say: 'Each mark is a home, placed by the units it is heading for this month. The hatched area past two hundred is the cliff.' },
-    { sms: true, say: 'I’m texting JOIN TOPI to Bijli Guard from an ordinary phone…' },
+    { sms: 'JOIN TOPI', say: 'I’m texting JOIN TOPI to Bijli Guard from an ordinary phone…' },
     { say: '…and the reply arrives as a normal SMS. My number appears on the board, masked.' },
-    { sms: true, say: 'Now my last bill’s reading: START 4378 12.' },
-    { sms: true, say: 'And today’s meter reading: METER 4478.' },
+    { sms: 'START 4378 12', say: 'Now my last bill’s reading: START 4378 12.' },
+    { sms: 'METER 4478', say: 'And today’s meter reading: METER 4478.' },
     { say: 'A hundred units in twenty-three days. Safe, with a daily budget. My home is the black square on the chart.' },
-    { sms: true, say: 'A few days and a lot of AC later: METER 4521.' },
+    { sms: 'METER 4521', say: 'A few days and a lot of AC later: METER 4521.' },
     { say: 'KHATRA. It tells me the six-month cost, and how many units a day keep me protected. My home is right at the cliff.' },
-    { sms: true, say: 'Then the bill arrives saying 230 units: BILL 230.' },
+    { sms: 'BILL 230', say: 'Then the bill arrives saying 230 units: BILL 230.' },
     { go: '.board-grid', say: 'My own readings say 187. Bijli Guard flags it: forty-three units extra, with a complaint reference.' },
     { say: 'Over-billing is counted by area. One complaint is a dispute; dozens of dated readings from the same area is evidence.' },
 
@@ -101,7 +101,14 @@
       await wait(to > 195 ? 70 : 22);
     }
   }
-  const realReplies = () => (S ? S.log.filter((l) => l.dir === 'out' && !l.phone.startsWith('SIM-') && l.status && l.status !== 'queued') : []);
+  // Wait until a real phone sends exactly the expected text AND Bijli Guard's reply to it has gone out.
+  // Any other text ("Hey", a typo) is ignored, so the tour never moves on with the wrong story.
+  const norm = (t) => String(t).toUpperCase().replace(/\s+/g, ' ').trim();
+  function replied(expected, afterId) {
+    if (!S) return false;
+    const asked = S.log.filter((l) => l.id > afterId && l.dir === 'in' && !l.phone.startsWith('SIM-') && norm(l.text) === norm(expected));
+    return asked.some((q) => S.log.some((a) => a.id > q.id && a.dir === 'out' && a.phone === q.phone && a.status && a.status !== 'queued'));
+  }
 
   // ---- player ----
   let i = 0;
@@ -121,11 +128,11 @@
     cap.textContent = step.say;
     cap.classList.add('in');
     if (step.act) step.act();
-    tag.textContent = step.sms ? 'REAL SMS · waiting for the reply' : '';
+    tag.textContent = step.sms ? `Real SMS from a second phone · send: ${step.sms}` : '';
     tag.classList.toggle('on', !!step.sms);
     if (step.sms) {
-      const before = realReplies().length;
-      while (my === token && realReplies().length <= before) await wait(400);
+      const afterId = lastLogId();
+      while (my === token && !replied(step.sms, afterId)) await wait(400);
       if (my !== token) return;
       tag.textContent = 'REAL SMS · reply delivered';
       await wait(2600);

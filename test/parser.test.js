@@ -34,4 +34,6 @@ test('METER, BILL, HISAAB, STOP, help', () => {
   assert.deepEqual(parseSms('Stop'), { cmd: 'STOP' });
   assert.deepEqual(parseSms('salam'), { cmd: 'HELP' });
   assert.deepEqual(parseSms(''), { cmd: 'HELP' });
+  assert.deepEqual(parseSms('::'), { cmd: 'HELP' }); // punctuation-only SMS seen from a real phone
+  assert.deepEqual(parseSms(' , . - '), { cmd: 'HELP' });
 });
