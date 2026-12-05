@@ -1,116 +1,134 @@
-# Bijli Guard: video script (target 7 minutes; the brief allows 5–10)
+# Bijli Guard: the video pitch (about 7 minutes; the brief allows 5–10)
 
-The brief asks for: **problem, solution, impact, working demonstration.** Each part below says what's on screen
-(🎬) and what you say (🎙️). About 950 words of narration at a calm pace is roughly 7 minutes.
-
-## Before you record (10 minutes)
-
-- [ ] **Tools.** Laptop screen: Windows **Snipping Tool → Record** (Win + Shift + R), with the microphone on. Phone screen: Android's built-in **Screen recorder** (quick settings). Editing: **Clipchamp** (comes with Windows 11). Put the phone recording in a corner of the laptop recording.
-- [ ] **Clean slate.** Website → **Live board** → **Reset** → **Load demo homes**.
-- [ ] **No interruptions.** Laptop: Focus / Do not disturb on, unrelated tabs closed. Phone: Do Not Disturb on, with messages from the gateway number allowed.
-- [ ] **Deck open full screen** (Present). Dashboard open in another window at http://localhost:3001.
-- [ ] **Phone ready.** Your own phone (the "family phone") with the gateway number saved as **Bijli Guard**. The gateway phone plugged in, app open, `npm run phone` and `npm start` running.
-- [ ] **No real SMS yet?** Record the demo with the **Try it** keypad phone (Judge's phone) instead and say so (line marked ⚠️). Never present the simulator as a real phone.
+Everything happens on **one screen: the website** (`http://localhost:3001`). It already holds the problem, the
+solution, the live board and a simulator. The real phone appears in the middle, picture-in-picture.
+🎬 = what's on screen. 🎙️ = what you say (≈ 950 words, calm pace).
 
 ---
 
-## 1. Hook (0:00–0:30) · Slide 1, cover
+## Setup (10 minutes before you press record)
 
-🎬 Cover slide. Optional: your face in a small corner window.
+1. **Spare phone** (Redmi, SIM **0342 5627559**): plugged into the laptop by USB, SMS Gateway app open,
+   **Local server on → START SERVICE**. If the cable was unplugged, run `npm run phone` again.
+2. **Server:** `npm start` in the project folder (or leave the one Claude started). The top-right status line must say
+   **GATEWAY: PHONE · USB**.
+3. **Clean board:** on the website, **Live board → Reset → Load demo homes**.
+4. **Second phone** (yours or a friend's, **with SMS balance**): save **0342 5627559** as *Bijli Guard*.
+   Start its screen recorder (Android quick settings → Screen recorder).
+5. **Laptop recording:** Windows **Snipping Tool → Record** (Win + Shift + R), microphone on, whole browser window.
+   Browser zoom 100 %, full screen (F11), notifications off (Focus / Do not disturb).
+6. Scroll the website back to the top.
 
-🎙️ "Assalam-o-alaikum, I'm Abdullah from UET Peshawar, and this is **Bijli Guard**, built for SOFTCOM ’27, Theme one, Jugaad 2.0.
+> No second phone? Do section 4 with the **Try it** keypad phone on the website and say the ⚠️ line.
+> Never present the simulator as a real phone.
 
-There's one number that can cost a poor family in Pakistan almost twelve thousand rupees: **two hundred**. Bijli Guard warns them before they cross it, with nothing more than a plain SMS."
+---
 
-## 2. The problem (0:30–1:30) · Slide 2, the cliff
+## 1. Hook (0:00–0:30) · website hero
 
-🎬 Slide 2. Point at each card as you say it.
+🎬 Top of the page: the giant **200**.
 
-🎙️ "Here's how electricity billing works for small households. If a home uses two hundred units or less in each of the last six months, it's a *protected* consumer and pays the lowest rates: ten fifty-four, and thirteen rupees a unit.
+🎙️ "Assalam-o-alaikum. I'm Abdullah, from UET Peshawar, and this is **Bijli Guard**, built for SOFTCOM ’27,
+Theme 1, Jugaad 2.0.
 
-But cross two hundred, even once, by even one unit, and the home loses that status. It pays non-protected rates, twenty-two and almost twenty-nine rupees a unit, until it manages six straight months under the limit again.
+There is one number that can cost a poor family in Pakistan almost twelve thousand rupees: **two hundred**.
+Bijli Guard warns them before they cross it, with nothing more than a plain SMS."
 
-So a family that normally uses 150 units pays about seventeen hundred rupees. After one bad month, a wedding, a heatwave, or a meter reader writing the wrong number, the same 150 units cost almost thirty-seven hundred, every month, for six months. That's **eleven thousand nine hundred rupees extra**, and that's before taxes.
+## 2. The problem (0:30–1:40) · section 01, then drag the meter
 
-The worst part: they find out when the bill arrives, when it's too late to do anything."
+🎬 Click **Problem** in the top bar. Point at the three numbers.
 
-## 3. The user (1:30–2:10) · Slide 3
+🎙️ "Homes that use two hundred units or less every month are *protected* and pay the lowest rates, about
+ten and thirteen rupees a unit. Go over two hundred **even once** and the home loses that status: it pays
+twenty-two to twenty-nine rupees a unit, **for the next six months**.
 
-🎬 Slide 3.
+So a family that normally uses 150 units pays seventeen hundred rupees. After one bad month, a wedding,
+a heatwave, or a wrong meter reading, the same 150 units cost thirty-seven hundred. **Eleven thousand nine
+hundred rupees extra**, before taxes."
 
-🎙️ "We designed for one specific person. Think of a family in Topi using around 160 units. The household phone is a keypad phone. There's no data package and no smart meter, and nobody tracks the meter, so the first warning is the bill.
+🎬 **Drag the meter** slowly from 150 → 190 → **201**. The box flips black and jolts.
 
-Every design decision came from those limits. A keypad phone means no app, only SMS. No internet means it has to work on 2G. A tight budget means it's free for the family. And because they have no proof when a bill looks wrong, every reading they send becomes a dated record."
+🎙️ "Watch what one unit does. At 190 units the bill is about twenty-two hundred rupees. At **201**, it jumps to
+over five thousand, and the next six months are gone with it. And families only find out when the bill
+arrives, when nothing can be changed."
 
-## 4. The solution (2:10–3:00) · Slide 4, how it works
+## 3. The user and the solution (1:40–2:40) · section 02, “Four words”
 
-🎬 Slide 4. Point at each row.
+🎬 Click **How it works**. Point at each column.
 
-🎙️ "The whole product fits on a keypad phone. The family registers once with JOIN and their area, and sends the reading from their last bill with START.
+🎙️ "We built this for one specific person: a family close to the line, with a **keypad phone**, no internet
+package and no smart meter. So: no app. Only SMS.
 
-Once a week they read the meter and text METER and the number. Bijli Guard works out their pace and projects the month. If they're heading over two hundred, the reply starts with **KHATRA**. It tells them what crossing would cost and gives them a daily budget, for example, *use less than eight units a day and you stay protected*.
+They register once with **JOIN** and their area, and send the reading from their last bill with **START**.
+Every week they read the meter on the wall and text **METER** and the number. Bijli Guard works out their
+pace and projects the month. If they're heading over two hundred, the reply starts with **KHATRA**, says what
+crossing would cost, and gives a daily budget. When the bill arrives they text **BILL**. If the bill is higher
+than their own dated readings, they get **SHAK**: the extra units, the extra rupees, and a complaint
+reference for PESCO. Every reply is Roman Urdu and fits in one SMS."
 
-When the bill arrives, they text BILL and the units. If the bill is higher than their own readings say, they get **SHAK**: the extra units, the rupee difference, and a reference number to complain to PESCO on 118. Every reply is Roman Urdu and fits in a single SMS, so it's readable on any phone."
+## 4. Live demonstration with a real phone (2:40–5:10) · Live board + phone in the corner
 
-## 5. Working demonstration (3:00–5:30) · Dashboard + phone
+🎬 **Turn the laptop Wi-Fi OFF on camera** (taskbar). Click **Live board**. Point at the status line:
+**INTERNET: OFF · STILL WORKING** and **GATEWAY: PHONE · USB**.
 
-🎬 **Switch to the laptop taskbar and turn Wi-Fi OFF on camera.** Then open the dashboard.
+🎙️ "Now the real thing, and I've just switched off the laptop's internet. This is the board an NGO, a union
+council or a PESCO office would use. Each mark on this chart is a home, placed by how many units it's heading
+for this month. The hatched area past two hundred is the cliff. These are demo homes, so you can see a
+neighbourhood."
 
-🎙️ "Now the real thing. First, I'm turning off the laptop's Wi-Fi. Everything you're about to see runs with **no internet**. The badge at the top confirms it."
+🎬 On the second phone, send to Bijli Guard, one at a time (wait for each reply, a few seconds each):
 
-🎬 Point at the status line: **Gateway: phone · USB** and **Internet: off · still working**.
+| Send | What to point at |
+|---|---|
+| `JOIN TOPI` | the reply on the phone; a notice slides in; a new **inverted row** in Households (number masked) |
+| `START 4378 12` | the reply: *Mahina shuru… (12 Nov)* |
+| `METER 4478` | *100 units in 23 days… 130 units… 14.3 a day*; a **black square** appears on the chart |
+| `METER 4521` | **KHATRA!** with Rs 15,440; the square jumps right, next to the cliff |
+| `BILL 230` | **SHAK:** 43 units extra, Rs 3,942, ref BG-…; point at **Over-billing evidence** |
 
-🎙️ "This is the coordinator dashboard, for an NGO, a union council or a PESCO office. Each dot is a home, placed by how many units it's projected to use this month. The red zone past two hundred is the cliff. These are demo homes, so you can see what a neighbourhood looks like."
+🎙️ (while it runs, short lines)
+- "An ordinary phone. JOIN TOPI… and the reply arrives as a normal SMS. My number shows up on the board, masked."
+- "I send last bill's reading… and today's meter reading. Safe: a hundred units in twenty-three days, a daily budget."
+- "A few days and a lot of AC later… **KHATRA**. It tells me the six-month cost and how to stay protected.
+  On the board, my home has moved right up to the cliff."
+- "And the bill arrives saying 230. My own readings say 187. Bijli Guard flags it: forty-three units extra,
+  a complaint reference. Over-billing gets counted by area. One complaint is a dispute; dozens of dated
+  readings from the same area is evidence."
 
-🎬 Phone recording, picture-in-picture. Type and send **`JOIN TOPI`** to Bijli Guard. Show the reply arriving, then the Live SMS feed on the dashboard.
+⚠️ *Only if you use the simulator:* "For this recording I'm using the built-in simulator. It sends messages
+through exactly the same pipeline as the real SMS gateway."
 
-🎙️ "This is an ordinary phone. I text JOIN TOPI… and here's the reply. It also shows up live on the dashboard. My number is masked on screen to protect privacy."
+🎬 Turn Wi-Fi back **on** after this section.
 
-🎬 Send **`START 4378 12`**, then **`METER 4521`**. Show the **KHATRA!** reply on the phone, then your phone appearing on the cliff chart as a black square with its masked number.
+## 5. Why it's Jugaad (5:10–6:00) · show the spare phone + cable on camera, or deck slide 6
 
-🎙️ "I send my last bill's reading, then today's meter reading. And here's the warning: *KHATRA, 143 units in 23 days, at this pace 187*. It shows the six-month penalty in rupees and a daily budget. On the dashboard my home just appeared, right at the edge of the cliff."
+🎙️ "Here's the jugaad. There is no cloud and no server bill. The SMS server is a **spare Android phone**
+running a free, open-source gateway app, plugged into a laptop with a **USB cable**. Our server uses **zero
+external libraries**, so there's nothing to download and nothing to break. No smart meter either: the family
+reads the meter they already have.
 
-🎬 Send **`BILL 230`**. Show the **SHAK** reply, then point at **Over-billing evidence**.
+The rule is being debated right now: the government may move the limit to 250 units. If that happens, we
+change **one number in one file**. Twenty-two automated tests check the maths, the parsing, and that every
+SMS fits in 160 characters. And a loop guard makes sure the gateway can never get stuck texting itself."
 
-🎙️ "Now my bill arrives, and it says 230 units. My own readings say about 190. Bijli Guard flags it: *SHAK, the extra units, the extra rupees, and a complaint reference*. On the dashboard, over-billing gets counted by area. One complaint is a dispute; dozens of dated readings from the same area is evidence."
+## 6. Impact, honesty, close (6:00–7:00) · scroll to the bottom wordmark
 
-🎬 Send **`HISAAB`** and show the reply.
+🎙️ "For one family, one warning saves more than eleven thousand rupees. For a neighbourhood, the board shows
+who is about to fall, weeks before the bill. It's free for families; an NGO can start tomorrow with one spare
+phone and an SMS bundle; and PESCO could reach every protected home with a short code.
 
-🎙️ "HISAAB shows my last six bills and whether I'm still protected."
+What it doesn't do yet: the bill figures are energy charge only, readings are self-reported, and families who
+can't read will need a voice call, which is our next step. It's also deployed online for anyone to try.
 
-⚠️ *Only if real SMS isn't working:* "For this recording I'm using the built-in simulator, which sends messages through exactly the same pipeline as the real SMS gateway." Then use the keypad phone in the **Try it** section.
-
-🎬 Open **https://bijli-guard.onrender.com** briefly, on the phone's browser or another window.
-
-🎙️ "The same system is deployed online, so anyone can try it with the simulator. The link is in our submission."
-
-## 6. Why it's Jugaad (5:30–6:15) · Slide 6
-
-🎬 Slide 6, the architecture.
-
-🎙️ "Here's the jugaad. There's no cloud and no server bill. The SMS server is a spare Android phone running a free, open-source gateway app, plugged into a laptop with a USB cable. The laptop runs our server with **zero external libraries**, so there's nothing to download and nothing to break.
-
-There's no smart meter either: the family reads the meter they already have. And the government is currently debating raising the limit to 250 units. If that happens, we change one number in one file. Twenty-two automated tests check the maths, the parser, and that every SMS fits in 160 characters."
-
-## 7. Impact and scale (6:15–6:50) · Slides 7 and 8
-
-🎬 Slide 7, then slide 8.
-
-🎙️ "For a family, one warning can save more than eleven thousand rupees over six months. For a neighbourhood, the dashboard shows who is about to fall, weeks before the bill. It's free for families. An NGO or a union council can start tomorrow with one spare phone and an SMS bundle, and PESCO could reach every protected home with a short code."
-
-## 8. Honest limits and close (6:50–7:20) · Slide 9
-
-🎬 Slide 9.
-
-🎙️ "To be clear about what it doesn't do yet: the bill figures are energy charge only, readings are self-reported, and families who can't read SMS will need a voice call, which is our next step.
-
-The theme asked: does your solution still work when conditions get tough? For these families, conditions are always tough: a keypad phone, no internet, and a bill that can double because of one unit. Bijli Guard was built for exactly that. Thank you."
+The theme asked: does your solution still work when conditions get tough? For these families, conditions are
+**always** tough: a keypad phone, no internet, and a bill that can double because of one unit.
+Bijli Guard was built for exactly that. Thank you."
 
 ---
 
 ## Recording tips
-
-- **Record in sections**, one file per part above. A mistake then costs you one section, not seven minutes.
-- **Wi-Fi off before section 5, back on after.** Clipchamp's export and the upload need it.
-- **Real SMS can take 3–10 seconds.** Keep talking while you wait, or cut the wait in Clipchamp.
-- **Final checks:** export at 1080p and keep it between 5 and 10 minutes. Check the full phone number is never visible: the dashboard masks it, but your phone's own screen may show the gateway number, which is fine.
+- Record **section by section** (six short clips) and join them in **Clipchamp**. A mistake then costs one clip.
+- Put the phone's screen recording in a **corner** of section 4.
+- Real SMS take 3–10 seconds. Keep talking, or cut the wait.
+- Export **1080p**, keep the total **between 5 and 10 minutes**.
+- After recording: **Reset → Load demo homes** so the board is clean for judges.
