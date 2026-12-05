@@ -272,6 +272,17 @@ html.presenting::-webkit-scrollbar { display: none; }
 .present-ready .mark { font-size: 30px; }
 .present-ready .mono { font-size: 14px; line-height: 1.6; }
 
+/* ---- demo reel (/?reel, video edit only) ---- */
+.reel-clap { position: fixed; inset: 0; z-index: 60; background: #000; display: none; }
+.reel-clap.on { display: block; }
+.reel-real { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; gap: 4vw; padding: 90px 5vw 150px; background: var(--paper); }
+.reel-real.on { display: flex; }
+.reel-real figure { display: flex; flex-direction: column; gap: 10px; }
+.reel-real video { display: block; height: 62vh; border: 3px solid var(--ink); box-shadow: 10px 10px 0 var(--ink); background: var(--ink); }
+.reel-real .wide .clip { overflow: hidden; height: 50vh; border: 3px solid var(--ink); box-shadow: 10px 10px 0 var(--ink); }
+.reel-real .wide video { height: 54.5vh; border: 0; box-shadow: none; }
+.reel-real figcaption { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+
 /* ---- footer ---- */
 .foot { padding: calc(var(--pad) * 1.5) var(--pad) 26px; overflow: hidden; }
 .wordmark { font-weight: 900; font-stretch: 125%; font-size: 13.4vw; line-height: .8; letter-spacing: -0.05em; white-space: nowrap; color: transparent; -webkit-text-stroke: 2px var(--ink); margin-left: -0.04em; user-select: none;
