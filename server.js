@@ -106,7 +106,7 @@ function dispatch(outbound) {
 // Loop guard: never answer our own replies (a gateway that texts itself would loop forever, paying per SMS),
 // never answer operator/alphanumeric senders, and cap replies per real number.
 const OWN_REPLY = /^(Bijli Guard|KHATRA!|SHAK:|Shukriya|Afsos:|Hisaab:|Bill \d+ units|Yeh reading|Number samajh)/i;
-const REPLY_CAP = 12; // per number per 10 minutes: a full demo is ~7 texts; a runaway loop hits 12 in seconds
+const REPLY_CAP = 30; // per number per 10 minutes: room for a tester retrying; a runaway loop still stops quickly
 const recentReplies = new Map();
 function allowReply(phone, text) {
   if (OWN_REPLY.test(String(text).trim())) return 'own reply';
