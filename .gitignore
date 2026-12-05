@@ -2,3 +2,4 @@ node_modules/
 data/state.json
 gateway.local.json
 .preview/
+submission/

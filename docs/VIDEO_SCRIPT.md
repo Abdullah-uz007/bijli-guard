@@ -1,4 +1,7 @@
-# Bijli Guard: the video pitch (about 7 minutes; the brief allows 5–10)
+# Bijli Guard: the video pitch (about 8 minutes; the brief allows 5–10)
+
+There is **no live pitch**: this video is the whole evaluation, so it must show the problem, the user, the
+solution, why it matters, and a working demo on its own.
 
 Everything happens on **one screen: the website** (`http://localhost:3001`). It already holds the problem, the
 solution, the live board and a simulator. The real phone appears in the middle, picture-in-picture.
@@ -66,7 +69,34 @@ crossing would cost, and gives a daily budget. When the bill arrives they text *
 than their own dated readings, they get **SHAK**: the extra units, the extra rupees, and a complaint
 reference for PESCO. Every reply is Roman Urdu and fits in one SMS."
 
-## 4. Live demonstration with a real phone (2:40–5:10) · Live board + phone in the corner
+## 3½. Why we measure instead of guessing (2:40–3:40) · stay on “Four words”, or the drag-the-meter box
+
+Our differentiator. Another approach to this problem predicts usage from the weather (“June and July are
+hot, so consumption goes up”). **Don't name anyone**; just make the case for measuring. Every judge who has
+seen both will connect the dots.
+
+🎙️ "A natural idea is to predict a family's usage from the weather: June and July are hot, so bills go up.
+We deliberately didn't, for four reasons.
+
+**One:** a forecast predicts the *average* home, not *this* home. The cliff is about one family's meter. If it's
+a hot week, their weekly reading already shows it. The heat is in the meter.
+
+**Two:** what really pushes a home over two hundred is often not the weather at all. A wedding. Guests for
+Eid. A new fridge. An electric heater in January when the gas pressure drops. Or a meter reader writing the
+wrong number. A weather report sees none of that. The meter sees all of it.
+
+**Three:** a forecast needs internet, and our users don't have it. Bijli Guard works on a keypad phone with
+no data at all.
+
+**Four:** a guess can give false comfort. 'It's November, you're fine', while this particular home is
+already at 187 units.
+
+So we don't guess. **We measure.**"
+
+*(If a judge might ask: weather could still help in the first days of a month, before the second reading.
+That would be a server-side add-on; the family's phone would still need nothing.)*
+
+## 4. Live demonstration with a real phone (3:40–6:10) · Live board + phone in the corner
 
 🎬 **Turn the laptop Wi-Fi OFF on camera** (taskbar). Click **Live board**. Point at the status line:
 **INTERNET: OFF · STILL WORKING** and **GATEWAY: PHONE · USB**.
@@ -100,7 +130,7 @@ through exactly the same pipeline as the real SMS gateway."
 
 🎬 Turn Wi-Fi back **on** after this section.
 
-## 5. Why it's Jugaad (5:10–6:00) · show the spare phone + cable on camera, or deck slide 6
+## 5. Why it's Jugaad (6:10–7:00) · show the spare phone + cable on camera, or deck slide 6
 
 🎙️ "Here's the jugaad. There is no cloud and no server bill. The SMS server is a **spare Android phone**
 running a free, open-source gateway app, plugged into a laptop with a **USB cable**. Our server uses **zero
@@ -111,11 +141,16 @@ The rule is being debated right now: the government may move the limit to 250 un
 change **one number in one file**. Twenty-two automated tests check the maths, the parsing, and that every
 SMS fits in 160 characters. And a loop guard makes sure the gateway can never get stuck texting itself."
 
-## 6. Impact, honesty, close (6:00–7:00) · scroll to the bottom wordmark
+## 6. Why it matters, honesty, close (7:00–8:00) · scroll to the bottom wordmark
 
-🎙️ "For one family, one warning saves more than eleven thousand rupees. For a neighbourhood, the board shows
-who is about to fall, weeks before the bill. It's free for families; an NGO can start tomorrow with one spare
-phone and an SMS bundle; and PESCO could reach every protected home with a short code.
+🎙️ "Why does this matter? The protected tariff exists for exactly the families who can least afford to lose
+it, and they're the ones least likely to have an app, a smart meter, or internet to track it. For one family,
+one warning saves more than eleven thousand rupees: roughly a month of income for a daily-wage household.
+For a neighbourhood, the board shows who is about to fall, weeks before the bill, and turns scattered
+complaints about over-billing into evidence.
+
+It's free for families. An NGO or a union council can start tomorrow with one spare phone and an SMS bundle,
+and PESCO could reach every protected home with a short code.
 
 What it doesn't do yet: the bill figures are energy charge only, readings are self-reported, and families who
 can't read will need a voice call, which is our next step. It's also deployed online for anyone to try.
